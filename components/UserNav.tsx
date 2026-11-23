@@ -83,15 +83,15 @@ export default function UserNav() {
           <div className="relative flex-shrink-0 flex items-center justify-center w-5">
             <Zap size={20} />
             {unreadAlerts > 0 && (
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-yellow-400 rounded-full flex items-center justify-center text-[8px] font-black text-black">
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-white rounded-full flex items-center justify-center text-[8px] font-semibold text-black">
                 {unreadAlerts > 9 ? '9+' : unreadAlerts}
               </span>
             )}
           </div>
           <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            My Watchlist
+            Watchlist
             {unreadAlerts > 0 && (
-              <span className="ml-1.5 text-yellow-400 font-bold">({unreadAlerts})</span>
+              <span className="ml-1.5 text-zinc-400 font-medium">({unreadAlerts})</span>
             )}
           </span>
         </Link>

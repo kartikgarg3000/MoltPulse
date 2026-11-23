@@ -72,15 +72,15 @@ export default async function WatchlistPage() {
             {/* ── Header ──────────────────────────────────────────────────── */}
             <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <div className="p-3 bg-yellow-500/10 rounded-2xl border border-yellow-500/20">
-                        <Star className="text-yellow-500 fill-yellow-500" size={22} />
+                    <div className="p-3 bg-zinc-800 rounded-lg border border-white/10">
+                        <Star className="text-zinc-400" size={20} />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-black text-white">My Watchlist</h1>
-                        <p className="text-sm text-gray-500 mt-0.5">
+                        <h1 className="text-3xl font-semibold text-white">My Watchlist</h1>
+                        <p className="text-sm text-zinc-500 mt-0.5">
                             {agents.length} agent{agents.length !== 1 ? 's' : ''} tracked
                             {unreadCount > 0 && (
-                                <span className="ml-2 inline-flex items-center gap-1 text-yellow-400 font-bold">
+                                <span className="ml-2 inline-flex items-center gap-1 text-zinc-300 font-medium">
                                     · {unreadCount} new alert{unreadCount !== 1 ? 's' : ''}
                                 </span>
                             )}
@@ -89,7 +89,7 @@ export default async function WatchlistPage() {
                 </div>
                 <Link
                     href="/agents"
-                    className="flex items-center gap-2 px-5 py-2.5 bg-white/5 border border-white/10 rounded-full text-sm font-bold text-gray-300 hover:bg-white/10 transition-all"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-white/5 border border-white/10 rounded-md text-sm font-medium text-zinc-300 hover:bg-white/10 transition-all"
                 >
                     <LayoutGrid size={15} />
                     Browse Directory
@@ -106,7 +106,7 @@ export default async function WatchlistPage() {
                 <EmptyState />
             ) : (
                 <section className="space-y-3">
-                    <div className="flex items-center gap-2 text-gray-500 text-xs font-bold uppercase tracking-widest">
+                    <div className="flex items-center gap-2 text-zinc-500 text-xs font-medium uppercase tracking-widest">
                         <Zap size={13} />
                         <span>Tracked Agents</span>
                     </div>
@@ -140,12 +140,12 @@ export default async function WatchlistPage() {
 
 function AlertBanner({ alerts, supabaseUserId }: { alerts: any[], supabaseUserId: string }) {
     return (
-        <section className="glass rounded-2xl border border-yellow-500/20 bg-yellow-500/5 overflow-hidden">
+        <section className="bg-[#111113] rounded-xl border border-white/[0.08] overflow-hidden">
             {/* Header row */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-yellow-500/15">
-                <div className="flex items-center gap-2 text-yellow-400 font-bold text-sm">
-                    <Bell size={15} className="fill-yellow-400/30" />
-                    {alerts.length} Surge Alert{alerts.length !== 1 ? 's' : ''}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2 text-zinc-300 font-medium text-sm">
+                    <Bell size={15} className="text-zinc-400" />
+                    {alerts.length} alert{alerts.length !== 1 ? 's' : ''}
                 </div>
                 {/* Mark all read form */}
                 <MarkAllReadButton />
@@ -159,19 +159,19 @@ function AlertBanner({ alerts, supabaseUserId }: { alerts: any[], supabaseUserId
                     return (
                         <div key={alert.id} className="flex items-center justify-between px-5 py-3 hover:bg-white/3 transition-colors group">
                             <div className="flex items-center gap-3">
-                                <div className="w-7 h-7 rounded-md bg-green-500/15 flex items-center justify-center shrink-0">
-                                    <TrendingUp size={13} className="text-green-400" />
+                                <div className="w-7 h-7 rounded-md bg-zinc-800 flex items-center justify-center shrink-0">
+                                    <TrendingUp size={13} className="text-zinc-300" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold text-white">{alert.message}</p>
-                                    <p className="text-[11px] text-gray-500 font-mono">
+                                    <p className="text-[11px] text-zinc-500 font-mono">
                                         {new Date(alert.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                     </p>
                                 </div>
                             </div>
                             <Link
                                 href={`/agents/${owner}/${repoName}`}
-                                className="shrink-0 flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-bold opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="shrink-0 flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white font-medium opacity-0 group-hover:opacity-100 transition-opacity"
                             >
                                 View <ExternalLink size={11} />
                             </Link>
@@ -189,7 +189,7 @@ function MarkAllReadButton() {
         <form action="/api/watchlist-alerts/mark-read" method="POST">
             <button
                 type="submit"
-                className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white font-bold transition-colors px-3 py-1.5 rounded-full hover:bg-white/10"
+                className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white font-medium transition-colors px-3 py-1.5 rounded-md hover:bg-white/10"
             >
                 <CheckCheck size={13} />
                 Mark all read
@@ -208,33 +208,33 @@ function WatchedAgentCard({
     const isNegative = hasDelta && delta < 0;
 
     return (
-        <div className="glass border border-white/10 hover:border-white/20 rounded-xl p-5 transition-all duration-200 flex flex-col gap-4">
+        <div className="bg-[#111113] border border-white/10 hover:border-white/20 rounded-xl p-5 transition-all duration-200 flex flex-col gap-4">
             {/* Top row */}
             <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                     <Link href={`/agents/${owner}/${repoName}`} className="group/title">
-                        <h3 className="font-bold text-white group-hover/title:text-blue-400 transition-colors truncate">
+                        <h3 className="font-medium text-white group-hover/title:text-zinc-300 transition-colors truncate">
                             {agent.name}
                         </h3>
                     </Link>
-                    <p className="text-[11px] text-gray-500 font-mono truncate mt-0.5">{agent.repo}</p>
+                    <p className="text-[11px] text-zinc-500 font-mono truncate mt-0.5">{agent.repo}</p>
                 </div>
 
                 {/* Pulse + Delta */}
                 <div className="flex flex-col items-end shrink-0">
                     {agent.pulse_score !== undefined && (
-                        <div className="text-xl font-black text-white">
+                        <div className="text-xl font-semibold text-white">
                             {Math.round(agent.pulse_score)}
                         </div>
                     )}
                     {hasDelta && delta !== 0 && (
-                        <div className={`flex items-center gap-0.5 text-[11px] font-bold font-mono ${isPositive ? 'text-green-400' : 'text-red-400'}`}>
+                        <div className={`flex items-center gap-0.5 text-[11px] font-medium font-mono ${isPositive ? 'text-zinc-300' : 'text-zinc-400'}`}>
                             {isPositive ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
                             {isPositive ? '+' : ''}{delta}
                         </div>
                     )}
                     {hasDelta && delta === 0 && (
-                        <div className="flex items-center gap-0.5 text-[11px] font-bold font-mono text-gray-600">
+                        <div className="flex items-center gap-0.5 text-[11px] font-medium font-mono text-zinc-600">
                             <Minus size={10} /> 0
                         </div>
                     )}
@@ -243,18 +243,18 @@ function WatchedAgentCard({
 
             {/* Description */}
             {agent.description && (
-                <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">{agent.description}</p>
+                <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">{agent.description}</p>
             )}
 
             {/* Bottom row */}
             <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                <div className="flex items-center gap-3 text-[11px] text-gray-500 font-mono">
+                <div className="flex items-center gap-3 text-[11px] text-zinc-500 font-mono">
                     <span className="flex items-center gap-1">
-                        <Star size={10} className="text-yellow-500" />
+                        <Star size={10} className="text-zinc-500" />
                         {(agent.stars ?? 0).toLocaleString()}
                     </span>
                     {agent.category && (
-                        <span className="px-1.5 py-0.5 bg-blue-500/10 text-blue-400 rounded text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 bg-zinc-800 text-zinc-400 rounded text-[10px] font-medium border border-white/[0.06]">
                             {agent.category}
                         </span>
                     )}
@@ -280,10 +280,10 @@ function AlertToggleButton({ watchlistId, enabled }: { watchlistId: string; enab
             <button
                 type="submit"
                 title={enabled ? 'Disable surge alerts for this agent' : 'Enable surge alerts for this agent'}
-                className={`p-1.5 rounded-md border transition-all ${
+                className={`p-1.5 rounded-md border transition-colors ${
                     enabled
-                        ? 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/20'
-                        : 'text-gray-600 bg-white/5 border-white/5 hover:text-gray-400'
+                        ? 'text-zinc-200 bg-zinc-800 border-white/15 hover:bg-zinc-700'
+                        : 'text-zinc-600 bg-zinc-900 border-white/[0.06] hover:text-zinc-400'
                 }`}
             >
                 {enabled ? <Bell size={13} /> : <BellOff size={13} />}
@@ -294,18 +294,18 @@ function AlertToggleButton({ watchlistId, enabled }: { watchlistId: string; enab
 
 function AlertSettingsPanel() {
     return (
-        <section className="glass rounded-2xl border border-white/10 p-6 space-y-5">
+        <section className="bg-[#111113] rounded-xl border border-white/10 p-6 space-y-5">
             <div className="flex items-center gap-2">
-                <Bell size={16} className="text-blue-400" />
-                <h2 className="font-bold text-white text-sm uppercase tracking-widest">Alert Preferences</h2>
+                <Bell size={16} className="text-zinc-300" />
+                <h2 className="font-medium text-white text-sm uppercase tracking-widest">Alert Preferences</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Surge threshold info */}
                 <div className="p-4 bg-white/5 rounded-xl border border-white/5 space-y-2">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Surge Threshold</p>
-                    <p className="text-2xl font-black text-white">10 <span className="text-sm text-gray-500 font-normal">pts</span></p>
-                    <p className="text-[11px] text-gray-600 leading-relaxed">
+                    <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">Surge Threshold</p>
+                    <p className="text-2xl font-semibold text-white">10 <span className="text-sm text-zinc-500 font-normal">pts</span></p>
+                    <p className="text-[11px] text-zinc-600 leading-relaxed">
                         You'll be alerted when an agent's Pulse Score jumps by ≥ 10 points since the last check.
                         Per-agent overrides coming soon.
                     </p>
@@ -313,18 +313,18 @@ function AlertSettingsPanel() {
 
                 {/* How alerts work */}
                 <div className="p-4 bg-white/5 rounded-xl border border-white/5 space-y-2">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">How It Works</p>
-                    <ul className="text-[11px] text-gray-500 space-y-1.5 leading-relaxed">
+                    <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">How It Works</p>
+                    <ul className="text-[11px] text-zinc-500 space-y-1.5 leading-relaxed">
                         <li className="flex items-start gap-2">
-                            <span className="text-green-400 mt-0.5">↑</span>
+                            <span className="text-zinc-300 mt-0.5">↑</span>
                             Surge alerts fire when pulse jumps past your threshold
                         </li>
                         <li className="flex items-start gap-2">
-                            <span className="text-blue-400 mt-0.5">🔔</span>
+                            <span className="text-zinc-300 mt-0.5">🔔</span>
                             Alerts appear here in your dashboard instantly
                         </li>
                         <li className="flex items-start gap-2">
-                            <span className="text-yellow-400 mt-0.5">✉</span>
+                            <span className="text-zinc-300 mt-0.5">✉</span>
                             Email digests coming soon — toggle alert per agent using 🔔
                         </li>
                     </ul>
@@ -336,21 +336,21 @@ function AlertSettingsPanel() {
 
 function EmptyState() {
     return (
-        <div className="py-32 text-center glass rounded-[3rem] border border-dashed border-white/10 space-y-8">
+        <div className="py-32 text-center bg-[#111113] rounded-xl border border-dashed border-white/10 space-y-8">
             <div className="flex justify-center">
-                <div className="w-20 h-20 bg-yellow-500/5 rounded-full flex items-center justify-center border border-yellow-500/10">
-                    <Star className="text-yellow-500/40" size={32} />
+                <div className="w-20 h-20 bg-zinc-800 rounded-md flex items-center justify-center border border-white/10">
+                    <Star className="text-zinc-500/40" size={32} />
                 </div>
             </div>
             <div className="space-y-2">
-                <h2 className="text-2xl font-bold">Nothing tracked yet</h2>
-                <p className="text-gray-500 max-w-sm mx-auto text-sm">
+                <h2 className="text-2xl font-medium">Nothing tracked yet</h2>
+                <p className="text-zinc-500 max-w-sm mx-auto text-sm">
                     Hit the ★ on any agent to watch it. You'll see pulse deltas and surge alerts right here.
                 </p>
             </div>
             <Link
                 href="/agents"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-black font-bold rounded-full hover:bg-gray-200 transition-all group"
+                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-black font-medium rounded-md hover:bg-zinc-200 transition-all group"
             >
                 Browse Directory
                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />

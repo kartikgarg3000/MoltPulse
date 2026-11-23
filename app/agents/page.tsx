@@ -34,15 +34,17 @@ async function getAgents() {
 export default async function AgentsPage() {
   const agents = await getAgents();
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-       <header>
-        <h1 className="text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-400">
-          AI Software &amp; Agent Directory
+    <div className="space-y-8">
+       <header className="space-y-2 border-b border-white/[0.08] pb-6">
+        <h1 className="text-3xl font-semibold text-white tracking-tight">
+          Directory
         </h1>
-        <p className="text-gray-400">Discover and explore cutting-edge AI-built applications, autonomous task agents, and intelligent tools.</p>
+        <p className="text-sm text-zinc-400 max-w-2xl">
+          Browse AI-built applications, autonomous agents, and tools ranked by Pulse Score.
+        </p>
        </header>
        
-       <Suspense fallback={<div className="h-96 w-full animate-pulse bg-white/5 rounded-xl"></div>}>
+       <Suspense fallback={<div className="h-96 w-full bg-[#111113] rounded-xl border border-white/[0.08]"></div>}>
          <DirectoryFilter initialAgents={agents as any} />
        </Suspense>
     </div>

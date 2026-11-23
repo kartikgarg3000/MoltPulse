@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import PlaybookCard from './PlaybookCard';
-import { BookOpen, Search, Sparkles, Filter, ExternalLink, FileText, PenTool } from 'lucide-react';
-import Link from 'next/link';
+import { BookOpen, Search, Sparkles, ExternalLink, FileText, PenTool } from 'lucide-react';
 
 interface Playbook {
   id: string;
@@ -29,40 +28,35 @@ export default function PlaybookLibrary({ playbooks }: { playbooks: Playbook[] }
   });
 
   return (
-    <section id="library" className="max-w-7xl mx-auto px-4 py-12">
+    <section id="library" className="py-4">
       
-      {/* Search & Filter Controls */}
-      <div className="flex flex-col md:flex-row gap-6 items-center justify-between mb-12">
+      <div className="flex flex-col md:flex-row gap-6 items-center justify-between mb-10">
         <div className="flex items-center gap-3">
-           <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
-              <BookOpen size={20} />
-           </div>
-           <h2 className="text-3xl font-bold text-white">Library</h2>
+           <BookOpen size={18} className="text-zinc-400" />
+           <h2 className="text-xl font-semibold text-white">Library</h2>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
-            {/* Search Input */}
-            <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-400 transition-colors" size={16} />
+        <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
                 <input 
                   type="text" 
-                  placeholder="Search guides..." 
+                  placeholder="Search guides…" 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="bg-white/5 border border-white/10 rounded-full pl-10 pr-6 py-2.5 text-sm focus:outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all w-full md:w-64"
+                  className="bg-zinc-900 border border-white/[0.08] rounded-md pl-9 pr-4 py-2 text-sm focus:outline-none focus:border-white/20 transition-colors w-full md:w-56 text-white placeholder:text-zinc-600"
                 />
             </div>
             
-            {/* Category Tabs */}
-            <div className="flex p-1 bg-white/5 rounded-full border border-white/5">
+            <div className="flex p-1 bg-zinc-900 rounded-md border border-white/[0.06]">
                 {categories.map(tab => (
                     <button 
                         key={tab} 
                         onClick={() => setCategory(tab)}
-                        className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                        className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                             category === tab 
-                            ? 'bg-white text-black shadow-lg' 
-                            : 'text-gray-500 hover:text-gray-300'
+                            ? 'bg-zinc-800 text-white' 
+                            : 'text-zinc-500 hover:text-zinc-300'
                         }`}
                     >
                         {tab}
@@ -72,66 +66,63 @@ export default function PlaybookLibrary({ playbooks }: { playbooks: Playbook[] }
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-16">
         {filteredPlaybooks.length > 0 ? (
             filteredPlaybooks.map(playbook => (
                 <PlaybookCard key={playbook.id} playbook={playbook} />
             ))
         ) : (
-            <div className="col-span-full py-20 text-center glass rounded-[2rem] border border-dashed border-white/10">
-                <p className="text-gray-500">No playbooks found matching your criteria.</p>
+            <div className="col-span-full py-16 text-center bg-[#111113] rounded-xl border border-dashed border-white/10">
+                <p className="text-zinc-500 text-sm">No playbooks match your filters.</p>
                 <button 
                     onClick={() => {setSearch(''); setCategory('All');}}
-                    className="mt-4 text-blue-400 text-sm hover:underline"
+                    className="mt-3 text-zinc-300 text-sm hover:text-white"
                 >
                     Clear filters
                 </button>
             </div>
         )}
         
-        {/* Call to Action Card */}
-        <div className="glass rounded-[2rem] p-8 border border-dashed border-white/10 flex flex-col items-center justify-center text-center space-y-4 opacity-70 hover:opacity-100 transition-opacity cursor-pointer group min-h-[300px]">
-            <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                <Sparkles size={24} className="text-gray-400" />
+        <div className="bg-[#111113] rounded-xl p-6 border border-dashed border-white/10 flex flex-col items-center justify-center text-center space-y-3 opacity-70 hover:opacity-100 transition-opacity min-h-[240px]">
+            <div className="w-10 h-10 rounded-md bg-zinc-800 flex items-center justify-center">
+                <Sparkles size={18} className="text-zinc-400" />
             </div>
-            <h3 className="font-bold text-white">Submit a Guide</h3>
-            <p className="text-xs text-gray-500 max-w-[200px] leading-relaxed">
-                Authored a great agent tutorial? Share it with the 10k+ Molt community.
+            <h3 className="font-medium text-white text-sm">Submit a guide</h3>
+            <p className="text-xs text-zinc-500 max-w-[200px] leading-relaxed">
+                Have a solid agent tutorial? Share it with the community.
             </p>
         </div>
       </div>
 
-      {/* External Resources Section */}
-      <div className="border-t border-white/10 pt-20">
-        <h3 className="text-xl font-bold mb-8 flex items-center gap-2">
-            <ExternalLink size={18} className="text-gray-500" />
-            External Resources
+      <div className="border-t border-white/[0.08] pt-12">
+        <h3 className="text-lg font-semibold mb-6 flex items-center gap-2 text-white">
+            <ExternalLink size={16} className="text-zinc-500" />
+            External resources
         </h3>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <a href="https://arxiv.org/abs/1706.03762" target="_blank" className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/20 hover:bg-white/10 transition-all group">
-                <FileText className="text-red-400 mb-4" size={24} />
-                <h4 className="font-bold text-white mb-1 group-hover:text-red-400 transition-colors">Attention Is All You Need</h4>
-                <p className="text-xs text-gray-500">The seminal paper that started the Transformer revolution.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer" className="p-5 rounded-xl bg-[#111113] border border-white/[0.08] hover:border-white/15 transition-colors group">
+                <FileText className="text-zinc-400 mb-3" size={18} />
+                <h4 className="font-medium text-white mb-1 text-sm">Attention Is All You Need</h4>
+                <p className="text-xs text-zinc-500">The paper that introduced Transformers.</p>
             </a>
             
-            <a href="https://langchain.com" target="_blank" className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/20 hover:bg-white/10 transition-all group">
-                <PenTool className="text-green-400 mb-4" size={24} />
-                <h4 className="font-bold text-white mb-1 group-hover:text-green-400 transition-colors">LangChain documentation</h4>
-                <p className="text-xs text-gray-500">Standard framework for chaining LLM capabilities.</p>
+            <a href="https://langchain.com" target="_blank" rel="noopener noreferrer" className="p-5 rounded-xl bg-[#111113] border border-white/[0.08] hover:border-white/15 transition-colors group">
+                <PenTool className="text-zinc-400 mb-3" size={18} />
+                <h4 className="font-medium text-white mb-1 text-sm">LangChain docs</h4>
+                <p className="text-xs text-zinc-500">Framework for chaining LLM capabilities.</p>
             </a>
 
-            <a href="https://platform.openai.com/docs" target="_blank" className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/20 hover:bg-white/10 transition-all group">
-                <Sparkles className="text-blue-400 mb-4" size={24} />
-                <h4 className="font-bold text-white mb-1 group-hover:text-blue-400 transition-colors">OpenAI API Reference</h4>
-                <p className="text-xs text-gray-500">Official docs for the most popular LLM endpoints.</p>
+            <a href="https://platform.openai.com/docs" target="_blank" rel="noopener noreferrer" className="p-5 rounded-xl bg-[#111113] border border-white/[0.08] hover:border-white/15 transition-colors group">
+                <Sparkles className="text-zinc-400 mb-3" size={18} />
+                <h4 className="font-medium text-white mb-1 text-sm">OpenAI API</h4>
+                <p className="text-xs text-zinc-500">Official docs for popular LLM endpoints.</p>
             </a>
 
-             <a href="https://github.com/topics/autonomous-agents" target="_blank" className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/20 hover:bg-white/10 transition-all group">
-                <BookOpen className="text-teal-400 mb-4" size={24} />
-                <h4 className="font-bold text-white mb-1 group-hover:text-teal-400 transition-colors">Awesome Agents</h4>
-                <p className="text-xs text-gray-500">Curated list of autonomous agent projects on GitHub.</p>
+             <a href="https://github.com/topics/autonomous-agents" target="_blank" rel="noopener noreferrer" className="p-5 rounded-xl bg-[#111113] border border-white/[0.08] hover:border-white/15 transition-colors group">
+                <BookOpen className="text-zinc-400 mb-3" size={18} />
+                <h4 className="font-medium text-white mb-1 text-sm">Awesome Agents</h4>
+                <p className="text-xs text-zinc-500">Curated autonomous agent projects on GitHub.</p>
             </a>
         </div>
       </div>

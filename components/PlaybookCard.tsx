@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { BookOpen, Sparkles, Clock, ArrowRight } from 'lucide-react';
+import { BookOpen, ArrowRight } from 'lucide-react';
 
 interface Playbook {
   id: string;
@@ -17,45 +17,39 @@ export default function PlaybookCard({ playbook }: { playbook: Playbook }) {
   
   const getDifficultyColor = (diff: string) => {
     switch (diff.toLowerCase()) {
-      case 'beginner': return 'text-green-400 bg-green-500/10 border-green-500/20';
-      case 'intermediate': return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
-      case 'advanced': return 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20';
-      default: return 'text-gray-400 bg-gray-500/10 border-gray-500/20';
+      case 'beginner': return 'text-zinc-300 bg-zinc-800 border-white/10';
+      case 'intermediate': return 'text-zinc-300 bg-zinc-800 border-white/10';
+      case 'advanced': return 'text-zinc-300 bg-zinc-800 border-white/10';
+      default: return 'text-zinc-400 bg-zinc-900 border-white/[0.06]';
     }
   };
 
   return (
     <Link href={`/playbooks/${playbook.slug}`} className="group block h-full">
-      <div className="h-full glass rounded-[2rem] p-8 border border-white/5 hover:border-white/20 hover:bg-white/5 transition-all duration-500 flex flex-col relative overflow-hidden">
+      <div className="h-full bg-[#111113] rounded-xl p-6 border border-white/[0.08] hover:border-white/15 transition-colors flex flex-col">
         
-        {/* Glow Element */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-[60px] rounded-full group-hover:bg-blue-500/20 transition-all" />
-
-        <div className="mb-6 flex items-start justify-between relative z-10">
-           <div className={`px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest ${getDifficultyColor(playbook.difficulty)}`}>
+        <div className="mb-5 flex items-start justify-between">
+           <div className={`px-2.5 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wider ${getDifficultyColor(playbook.difficulty)}`}>
               {playbook.difficulty}
            </div>
-           <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 group-hover:bg-white/10 group-hover:text-white transition-colors">
-              <BookOpen size={18} />
+           <div className="w-8 h-8 rounded-md bg-zinc-800 flex items-center justify-center text-zinc-500 group-hover:text-zinc-300 transition-colors">
+              <BookOpen size={14} />
            </div>
         </div>
 
-        <div className="flex-1 relative z-10">
-           <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-blue-400 transition-colors">
+        <div className="flex-1">
+           <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-zinc-200 transition-colors">
              {playbook.title}
            </h3>
-           <p className="text-gray-400 leading-relaxed text-sm">
+           <p className="text-zinc-400 leading-relaxed text-sm">
              {playbook.description}
            </p>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between text-xs font-mono text-gray-500 relative z-10">
-           <div className="flex items-center gap-2">
-              <Sparkles size={12} className="text-blue-400" />
-              <span>{playbook.category}</span>
-           </div>
-           <div className="flex items-center gap-2 group-hover:translate-x-1 transition-transform text-white">
-              <span>Read Guide</span>
+        <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-500">
+           <span>{playbook.category}</span>
+           <div className="flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform text-zinc-300">
+              <span>Read</span>
               <ArrowRight size={12} />
            </div>
         </div>

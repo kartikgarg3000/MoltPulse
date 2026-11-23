@@ -119,13 +119,13 @@ export default function DirectoryFilter({ initialAgents }: DirectoryFilterProps)
             <button
               key={type.value}
               onClick={() => setSelectedType(type.value)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors border ${
                 isSelected 
-                  ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-500/20' 
-                  : 'bg-[#0f0f0f] border-white/10 text-gray-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-zinc-800 text-white border-white/20' 
+                  : 'bg-[#111113] border-white/[0.08] text-zinc-400 hover:text-white hover:bg-zinc-900'
               }`}
             >
-              <Icon size={14} className={isSelected ? 'text-white' : 'text-gray-400'} />
+              <Icon size={14} className={isSelected ? 'text-zinc-200' : 'text-zinc-500'} />
               <span>{type.label}</span>
             </button>
           );
@@ -145,7 +145,7 @@ export default function DirectoryFilter({ initialAgents }: DirectoryFilterProps)
               placeholder="Search AI software, agents, capabilities, or built-with tools..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#111] border border-white/10 rounded-md py-2.5 pl-10 pr-10 focus:outline-none focus:border-blue-500/50 transition-all text-sm text-white"
+              className="w-full bg-[#111113] border border-white/[0.08] rounded-md py-2.5 pl-10 pr-10 focus:outline-none focus:border-white/20 transition-colors text-sm text-white placeholder:text-zinc-600"
             />
             {search && (
               <button 
@@ -162,23 +162,23 @@ export default function DirectoryFilter({ initialAgents }: DirectoryFilterProps)
             {/* Live Demo Toggle */}
             <button
               onClick={() => setDemoOnly(!demoOnly)}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-all border flex-1 md:flex-none ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors border flex-1 md:flex-none ${
                 demoOnly 
-                ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-300' 
-                : 'bg-[#111] border-white/10 text-gray-400 hover:bg-white/5 hover:text-white'
+                ? 'bg-zinc-800 border-white/20 text-white' 
+                : 'bg-[#111113] border-white/[0.08] text-zinc-400 hover:bg-zinc-900 hover:text-white'
               }`}
             >
               <ExternalLink size={13} />
-              Live Demo ({demoCount})
+              Has demo ({demoCount})
             </button>
 
             {/* Verified Toggle */}
             <button
               onClick={() => setVerifiedOnly(!verifiedOnly)}
-              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all border flex-1 md:flex-none ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors border flex-1 md:flex-none ${
                 verifiedOnly 
-                ? 'bg-emerald-900/40 border-emerald-500/60 text-emerald-300' 
-                : 'bg-[#111] border-white/10 text-gray-400 hover:bg-white/5 hover:text-white'
+                ? 'bg-zinc-800 border-white/20 text-white' 
+                : 'bg-[#111113] border-white/[0.08] text-zinc-400 hover:bg-zinc-900 hover:text-white'
               }`}
             >
               <Shield size={13} />
@@ -223,33 +223,30 @@ export default function DirectoryFilter({ initialAgents }: DirectoryFilterProps)
         </div>
       </div>
 
-      {/* Results Count & Current Filter Badges */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-gray-500 px-1 gap-2">
-        <span>Showing <strong className="text-white font-mono">{filteredAgents.length}</strong> AI software & agents</span>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-zinc-500 px-1 gap-2">
+        <span>Showing <strong className="text-white font-mono tabular-nums">{filteredAgents.length}</strong> results</span>
         <div className="flex items-center gap-3 flex-wrap">
-          {selectedType !== 'all' && <span>Type: <strong className="text-purple-400">{APP_TYPES.find(t => t.value === selectedType)?.label}</strong></span>}
-          {demoOnly && <span>Filter: <strong className="text-cyan-400">⚡ Live Demo</strong></span>}
-          {verifiedOnly && <span>Filter: <strong className="text-emerald-400">✓ Verified</strong></span>}
-          {activeCategory !== 'All' && <span>Sector: <strong className="text-blue-400">{activeCategory}</strong></span>}
-          <span className="text-gray-600">Sorted by <strong className="text-gray-400">{SORT_OPTIONS.find(o => o.value === sortBy)?.label}</strong></span>
+          {selectedType !== 'all' && <span>Type: <strong className="text-zinc-300">{APP_TYPES.find(t => t.value === selectedType)?.label}</strong></span>}
+          {demoOnly && <span>Filter: <strong className="text-zinc-300">Has demo</strong></span>}
+          {verifiedOnly && <span>Filter: <strong className="text-zinc-300">Verified</strong></span>}
+          {activeCategory !== 'All' && <span>Category: <strong className="text-zinc-300">{activeCategory}</strong></span>}
+          <span className="text-zinc-600">Sorted by <strong className="text-zinc-400">{SORT_OPTIONS.find(o => o.value === sortBy)?.label}</strong></span>
         </div>
       </div>
 
-      {/* Grid */}
       {filteredAgents.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-bottom-4 duration-500">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredAgents.map((agent) => (
             <AgentCard key={agent.repo} agent={agent} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 glass rounded-3xl">
-          <div className="text-4xl">🔎</div>
-          <h3 className="text-xl font-bold">No AI software or agents match your filters</h3>
-          <p className="text-gray-500 text-sm max-w-sm">Try broadening your search term, switching categories, or clearing active filters.</p>
+        <div className="flex flex-col items-center justify-center py-20 text-center space-y-3 bg-[#111113] rounded-xl border border-dashed border-white/10">
+          <h3 className="text-base font-medium text-white">No results match your filters</h3>
+          <p className="text-zinc-500 text-sm max-w-sm">Try a broader search, another category, or clear filters.</p>
           <button 
             onClick={() => { setSearch(''); setActiveCategory('All'); setSelectedType('all'); setVerifiedOnly(false); setDemoOnly(false); setSortBy('pulse'); }}
-            className="text-blue-400 hover:underline text-sm font-semibold pt-2"
+            className="text-zinc-300 hover:text-white text-sm font-medium pt-2"
           >
             Clear all filters
           </button>

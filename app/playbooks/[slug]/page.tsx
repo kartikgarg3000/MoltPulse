@@ -1,4 +1,3 @@
-
 import { createPublicClient } from '@/utils/supabase/public';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
@@ -37,44 +36,41 @@ export default async function PlaybookPage({ params }: PageProps) {
     }
 
     return (
-        <div className="max-w-4xl mx-auto py-12 px-4 animate-in fade-in duration-700">
-            <Link href="/playbooks" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-8 group">
-                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+        <div className="max-w-3xl mx-auto py-10 px-4">
+            <Link href="/playbooks" className="inline-flex items-center gap-2 text-zinc-500 hover:text-white transition-colors mb-8 text-sm">
+                <ArrowLeft size={14} />
                 Back to Playbooks
             </Link>
 
-            <article className="glass rounded-[3rem] p-8 md:p-12 border border-white/5 relative overflow-hidden min-w-0 w-full">
-                {/* Background Decoration */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/5 blur-[100px] rounded-full pointer-events-none" />
-
-                <header className="mb-12 space-y-6 relative z-10">
-                    <div className="flex flex-wrap gap-3">
-                        <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-bold uppercase tracking-wider">
+            <article className="bg-[#111113] rounded-xl p-6 md:p-10 border border-white/[0.08] min-w-0 w-full">
+                <header className="mb-10 space-y-5">
+                    <div className="flex flex-wrap gap-2">
+                        <span className="px-2.5 py-0.5 rounded border border-white/10 bg-zinc-800 text-zinc-300 text-[10px] font-medium uppercase tracking-wider">
                             {playbook.category || 'Guide'}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-white/5 text-gray-400 border border-white/10 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                            <Tag size={12} />
+                        <span className="px-2.5 py-0.5 rounded border border-white/[0.06] bg-zinc-900 text-zinc-400 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
+                            <Tag size={10} />
                             {playbook.difficulty || 'General'}
                         </span>
                     </div>
 
-                    <h1 className="text-4xl md:text-5xl font-black text-white leading-tight">
+                    <h1 className="text-3xl md:text-4xl font-semibold text-white tracking-tight leading-tight">
                         {playbook.title}
                     </h1>
 
-                    <div className="flex items-center gap-6 text-sm text-gray-500 font-mono border-t border-white/5 pt-6">
-                        <div className="flex items-center gap-2">
-                             <Calendar size={14} />
+                    <div className="flex items-center gap-5 text-xs text-zinc-500 border-t border-white/[0.06] pt-5">
+                        <div className="flex items-center gap-1.5">
+                             <Calendar size={12} />
                              {new Date(playbook.created_at).toLocaleDateString()}
                         </div>
-                        <div className="flex items-center gap-2">
-                             <User size={14} />
-                             Molt Team
+                        <div className="flex items-center gap-1.5">
+                             <User size={12} />
+                             MoltPulse
                         </div>
                     </div>
                 </header>
 
-                <div className="prose prose-invert prose-lg max-w-none prose-headings:font-bold prose-headings:text-white prose-a:text-blue-400 prose-code:text-blue-300 prose-pre:bg-black/50 prose-pre:border prose-pre:border-white/10 relative z-10 break-words prose-pre:overflow-x-auto">
+                <div className="prose prose-invert prose-zinc max-w-none prose-headings:font-semibold prose-headings:text-white prose-a:text-zinc-300 prose-code:text-zinc-300 prose-pre:bg-zinc-900 prose-pre:border prose-pre:border-white/[0.08] break-words prose-pre:overflow-x-auto">
                     <ReactMarkdown>{playbook.content}</ReactMarkdown>
                 </div>
             </article>

@@ -1,7 +1,6 @@
-
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
-import { User, Mail, Calendar, Vote, Heart, ExternalLink } from 'lucide-react'
+import { Mail, Calendar, Vote, Heart, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 
 export default async function ProfilePage() {
@@ -12,7 +11,6 @@ export default async function ProfilePage() {
     return redirect('/login')
   }
 
-  // Fetch user's votes with agent details
   const { data: userVotes } = await supabase
     .from('agent_votes')
     .select(`
@@ -32,110 +30,111 @@ export default async function ProfilePage() {
   const githubUsername = user.user_metadata?.preferred_username || user.email
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4 space-y-12 animate-in fade-in duration-700">
-      {/* Profile Header */}
-      <header className="glass p-8 md:p-12 rounded-[3rem] border border-white/10 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 blur-[100px] pointer-events-none" />
-        
-        <div className="flex flex-col md:flex-row gap-8 items-center md:items-start relative z-10">
-          <img 
-            src={avatarUrl} 
-            alt={fullName} 
-            className="w-32 h-32 rounded-3xl border-2 border-white/20 shadow-2xl"
-          />
-          <div className="flex-1 text-center md:text-left space-y-4">
+    <div className="max-w-4xl mx-auto py-10 px-4 space-y-10">
+      <header className="bg-[#111113] p-6 md:p-8 rounded-xl border border-white/[0.08]">
+        <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
+          {avatarUrl ? (
+            <img 
+              src={avatarUrl} 
+              alt={fullName || 'User'} 
+              className="w-20 h-20 rounded-xl border border-white/10"
+            />
+          ) : (
+            <div className="w-20 h-20 rounded-xl bg-zinc-800 border border-white/10 flex items-center justify-center text-2xl font-semibold text-zinc-300">
+              {(fullName || 'U').charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="flex-1 text-center md:text-left space-y-3">
             <div className="space-y-1">
-              <h1 className="text-4xl font-black">{fullName}</h1>
-              <p className="text-blue-400 font-mono flex items-center justify-center md:justify-start gap-2">
+              <h1 className="text-2xl font-semibold text-white tracking-tight">{fullName}</h1>
+              <p className="text-zinc-500 text-sm font-mono">
                 @{githubUsername}
               </p>
             </div>
             
-            <div className="flex flex-wrap justify-center md:justify-start gap-6 pt-2">
-              <div className="flex items-center gap-2 text-gray-400 text-sm">
-                <Mail size={16} className="text-blue-500" />
+            <div className="flex flex-wrap justify-center md:justify-start gap-5 pt-1">
+              <div className="flex items-center gap-2 text-zinc-400 text-sm">
+                <Mail size={14} className="text-zinc-500" />
                 <span>{user.email}</span>
               </div>
-              <div className="flex items-center gap-2 text-gray-400 text-sm">
-                <Calendar size={16} className="text-blue-500" />
+              <div className="flex items-center gap-2 text-zinc-400 text-sm">
+                <Calendar size={14} className="text-zinc-500" />
                 <span>Joined {new Date(user.created_at).toLocaleDateString()}</span>
               </div>
             </div>
           </div>
           
-          <div className="flex flex-col gap-2">
-            <div className="p-4 bg-white/5 rounded-2xl border border-white/5 text-center px-8">
-               <p className="text-2xl font-black text-white">{userVotes?.length || 0}</p>
-               <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Total Votes</p>
-            </div>
+          <div className="p-4 bg-zinc-900 rounded-lg border border-white/[0.06] text-center min-w-[100px]">
+             <p className="text-xl font-semibold text-white tabular-nums">{userVotes?.length || 0}</p>
+             <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-medium">Votes</p>
           </div>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-        {/* Left Column: Stats & Settings */}
-        <div className="lg:col-span-1 space-y-8">
-           <section className="space-y-4">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <Heart size={20} className="text-pink-500" />
-                Pulse Stats
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-1 space-y-6">
+           <section className="space-y-3">
+              <h2 className="text-sm font-semibold flex items-center gap-2 text-white">
+                <Heart size={16} className="text-zinc-400" />
+                Stats
               </h2>
-              <div className="space-y-3">
-                 <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center text-sm">
-                    <span className="text-gray-400">Contribution Rank</span>
-                    <span className="text-white font-bold">#2,401</span>
+              <div className="space-y-2">
+                 <div className="p-3.5 bg-[#111113] rounded-lg border border-white/[0.08] flex justify-between items-center text-sm">
+                    <span className="text-zinc-500">Contribution rank</span>
+                    <span className="text-white font-medium tabular-nums">#2,401</span>
                  </div>
-                 <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center text-sm">
-                    <span className="text-gray-400">Reputation Score</span>
-                    <span className="text-white font-bold">120 pts</span>
+                 <div className="p-3.5 bg-[#111113] rounded-lg border border-white/[0.08] flex justify-between items-center text-sm">
+                    <span className="text-zinc-500">Reputation</span>
+                    <span className="text-white font-medium tabular-nums">120 pts</span>
                  </div>
               </div>
            </section>
 
            <Link 
              href="/settings"
-             className="flex items-center justify-center gap-2 w-full py-4 bg-white/5 border border-white/10 rounded-xl text-gray-300 hover:bg-white/10 transition-all font-bold"
+             className="flex items-center justify-center gap-2 w-full py-2.5 bg-zinc-900 border border-white/[0.08] rounded-md text-zinc-300 hover:bg-zinc-800 transition-colors text-sm font-medium"
            >
-             Edit Profile Settings
+             Edit profile
            </Link>
         </div>
 
-        {/* Right Column: Activity Feed */}
-        <div className="lg:col-span-2 space-y-8">
-           <section className="space-y-6">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <Vote size={20} className="text-blue-500" />
-                Recent Voting Activity
+        <div className="lg:col-span-2 space-y-6">
+           <section className="space-y-4">
+              <h2 className="text-sm font-semibold flex items-center gap-2 text-white">
+                <Vote size={16} className="text-zinc-400" />
+                Recent votes
               </h2>
 
               {!userVotes || userVotes.length === 0 ? (
-                <div className="py-20 bg-white/5 rounded-3xl border border-dashed border-gray-800 text-center">
-                   <p className="text-gray-500">Your pulse is quiet. Start voting to see activity!</p>
-                   <Link href="/agents" className="inline-block mt-4 text-blue-400 hover:underline">Browse agents</Link>
+                <div className="py-16 bg-[#111113] rounded-xl border border-dashed border-white/10 text-center">
+                   <p className="text-zinc-500 text-sm">No votes yet.</p>
+                   <Link href="/agents" className="inline-block mt-3 text-zinc-300 text-sm hover:text-white">Browse directory</Link>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {userVotes.map((vote: any) => (
-                    <div key={vote.agent_repo} className="p-6 bg-white/5 rounded-2xl border border-white/10 hover:border-white/20 transition-all group">
-                       <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                             <div className="flex items-center gap-2">
-                                <h3 className="font-bold text-lg group-hover:text-blue-400 transition-colors">
+                    <div key={vote.agent_repo} className="p-4 bg-[#111113] rounded-xl border border-white/[0.08] hover:border-white/15 transition-colors group">
+                       <div className="flex justify-between items-start gap-3">
+                          <div className="space-y-1 min-w-0">
+                             <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="font-medium text-white text-sm">
                                    {vote.agents.name}
                                 </h3>
-                                <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-bold uppercase">
-                                   {vote.agents.category}
-                                </span>
+                                {vote.agents.category && (
+                                  <span className="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded border border-white/[0.06]">
+                                     {vote.agents.category}
+                                  </span>
+                                )}
                              </div>
-                             <p className="text-sm text-gray-400 line-clamp-1">{vote.agents.description}</p>
+                             <p className="text-xs text-zinc-500 line-clamp-1">{vote.agents.description}</p>
                           </div>
-                          <Link href={`/agents/${vote.agent_repo}`} className="p-2 bg-white/5 rounded-lg text-gray-500 hover:text-white transition-colors">
-                             <ExternalLink size={16} />
+                          <Link href={`/agents/${vote.agent_repo}`} className="p-1.5 bg-zinc-900 rounded-md text-zinc-500 hover:text-white transition-colors shrink-0">
+                             <ExternalLink size={14} />
                           </Link>
                        </div>
-                       <div className="mt-4 pt-4 border-t border-white/5 flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-widest font-bold">
-                          <Vote size={12} className="text-green-500" />
-                          Upvoted on {new Date(vote.created_at).toLocaleDateString()}
+                       <div className="mt-3 pt-3 border-t border-white/[0.06] flex items-center gap-2 text-[10px] text-zinc-500 uppercase tracking-wider">
+                          <Vote size={11} className="text-zinc-500" />
+                          Voted {new Date(vote.created_at).toLocaleDateString()}
                        </div>
                     </div>
                   ))}

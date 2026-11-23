@@ -2,7 +2,7 @@ import React from 'react';
 import { createPublicClient } from '@/utils/supabase/public';
 import { getStaticAgents, isStaticOnlyMode } from '@/lib/static-fallback';
 import AgentCard from '@/components/AgentCard';
-import { Trophy, Star, ThumbsUp } from 'lucide-react';
+import { Trophy, ThumbsUp } from 'lucide-react';
 
 export const revalidate = 3600; // Cache for 1 hour at CDN edge
 
@@ -46,35 +46,32 @@ export default async function RankingsPage() {
     const { topStars, topVotes } = await getTopAgents();
 
     return (
-      <div className="space-y-12 animate-in fade-in duration-700 max-w-7xl mx-auto pb-20">
-         <header className="text-center space-y-4">
-            <h1 className="text-5xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500">
-                Elite Agent Rankings
+      <div className="space-y-12 max-w-7xl mx-auto pb-20">
+         <header className="space-y-2 border-b border-white/[0.08] pb-6">
+            <h1 className="text-3xl font-semibold text-white tracking-tight">
+                Rankings
             </h1>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-                Tracking the titans of the AI ecosystem. Rankings are updated in real-time as the community votes and GitHub pulses.
+            <p className="text-sm text-zinc-400 max-w-2xl">
+                Top AI software and agents by GitHub stars and community votes.
             </p>
          </header>
 
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             
-            {/* Column 1: Hall of Fame (Stars) */}
             <section className="space-y-6">
-                <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                    <div className="p-2 bg-yellow-500/10 rounded-lg">
-                        <Trophy className="text-yellow-500" size={24} />
-                    </div>
-                    <h2 className="text-2xl font-bold flex items-center gap-2">
-                        Hall of Fame 
-                        <span className="text-sm font-normal text-gray-500">(Top Stars)</span>
+                <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
+                    <Trophy className="text-zinc-400" size={20} />
+                    <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                        By stars
+                        <span className="text-sm font-normal text-zinc-500">GitHub</span>
                     </h2>
                 </div>
                 
                 <div className="space-y-4">
                     {topStars.map((agent: any, index) => (
                         <div key={agent.repo} className="flex items-center gap-4 group">
-                            <span className="text-3xl font-black text-white/10 group-hover:text-yellow-500 transition-colors w-8">
-                                #{index + 1}
+                            <span className="text-2xl font-semibold text-zinc-700 group-hover:text-zinc-400 transition-colors w-8 tabular-nums">
+                                {index + 1}
                             </span>
                             <div className="flex-1">
                                 <AgentCard agent={agent} />
@@ -84,23 +81,20 @@ export default async function RankingsPage() {
                 </div>
             </section>
 
-            {/* Column 2: Community Favorites (Votes) */}
             <section className="space-y-6">
-                <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                    <div className="p-2 bg-blue-500/10 rounded-lg">
-                        <ThumbsUp className="text-blue-500" size={24} />
-                    </div>
-                    <h2 className="text-2xl font-bold flex items-center gap-2">
-                        Crowd Favorites
-                        <span className="text-sm font-normal text-gray-500">(Top Votes)</span>
+                <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
+                    <ThumbsUp className="text-zinc-400" size={20} />
+                    <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                        By votes
+                        <span className="text-sm font-normal text-zinc-500">Community</span>
                     </h2>
                 </div>
 
                 <div className="space-y-4">
                     {topVotes.map((agent: any, index) => (
                         <div key={agent.repo} className="flex items-center gap-4 group">
-                            <span className="text-3xl font-black text-white/10 group-hover:text-blue-500 transition-colors w-8">
-                                #{index + 1}
+                            <span className="text-2xl font-semibold text-zinc-700 group-hover:text-zinc-400 transition-colors w-8 tabular-nums">
+                                {index + 1}
                             </span>
                             <div className="flex-1">
                                 <AgentCard agent={agent} />

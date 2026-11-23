@@ -11,9 +11,9 @@ export default function PrivacyPage() {
       <header className="space-y-4 border-b border-white/10 pb-8">
         <div className="flex items-center gap-3 text-blue-400">
           <Shield size={20} />
-          <span className="text-xs font-black uppercase tracking-widest">Legal</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">Legal</span>
         </div>
-        <h1 className="text-4xl font-black text-white">Privacy Policy</h1>
+        <h1 className="text-3xl font-semibold text-white tracking-tight">Privacy Policy</h1>
         <p className="text-sm text-gray-500">Last updated: August 2026</p>
       </header>
 

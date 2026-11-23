@@ -54,52 +54,48 @@ export default async function Home() {
   const ecosystems = [...new Set(agents.map(a => a.category).filter((c): c is string => !!c))];
 
   return (
-    <div className="text-gray-300 font-sans selection:bg-blue-500/30">
+    <div className="text-zinc-300 font-sans selection:bg-zinc-500/30">
       
-      {/* Header / Market Status */}
-      <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span className="text-xs font-mono text-cyan-400 uppercase tracking-widest">Discovery Terminal • Live</span>
-          </div>
-          <h1 className="text-4xl font-bold text-white tracking-tight">
-            MoltPulse Discovery Engine
+      <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-8">
+        <div className="space-y-3">
+          <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
+            Discovery platform
+          </p>
+          <h1 className="text-3xl md:text-4xl font-semibold text-white tracking-tight">
+            MoltPulse
           </h1>
-          <p className="text-sm text-gray-400 max-w-xl">
-            The definitive platform for discovering <span className="text-cyan-300 font-medium">AI-built software</span>, <span className="text-purple-300 font-medium">autonomous agents</span>, and task bots with real-time Pulse Scores.
+          <p className="text-sm text-zinc-400 max-w-xl leading-relaxed">
+            Discover and track AI-built software, autonomous agents, and task bots — ranked by Pulse Score and community activity.
           </p>
         </div>
         
-        <div className="flex gap-4">
-           <div className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-center">
-              <span className="block text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-0.5">Total Volume</span>
-              <span className="text-xl font-mono text-white font-bold">
+        <div className="flex gap-3">
+           <div className="px-4 py-3 rounded-lg bg-[#111113] border border-white/[0.08] text-center min-w-[96px]">
+              <span className="block text-[10px] uppercase tracking-wider text-zinc-500 font-medium mb-1">Total stars</span>
+              <span className="text-lg font-semibold text-white font-mono tabular-nums">
                  {new Intl.NumberFormat('en-US', { notation: "compact", compactDisplay: "short" }).format(
                     agents.reduce((sum, agent) => sum + (agent.stars || 0) + (agent.votes || 0), 0)
                  )}
               </span>
            </div>
-           <div className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-center">
-              <span className="block text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-0.5">Listed Products</span>
-              <span className="text-xl font-mono text-blue-400 font-bold">{agents.length}</span>
+           <div className="px-4 py-3 rounded-lg bg-[#111113] border border-white/[0.08] text-center min-w-[96px]">
+              <span className="block text-[10px] uppercase tracking-wider text-zinc-500 font-medium mb-1">Listed</span>
+              <span className="text-lg font-semibold text-white font-mono tabular-nums">{agents.length}</span>
            </div>
-           <div className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-center hidden sm:block">
-              <span className="block text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-0.5">Active Builders</span>
-              <span className="text-xl font-mono text-green-400 font-bold">8,000+</span>
+           <div className="px-4 py-3 rounded-lg bg-[#111113] border border-white/[0.08] text-center min-w-[96px] hidden sm:block">
+              <span className="block text-[10px] uppercase tracking-wider text-zinc-500 font-medium mb-1">Builders</span>
+              <span className="text-lg font-semibold text-white font-mono tabular-nums">10k+</span>
            </div>
         </div>
       </header>
 
-      {/* Main Grid Layout - The "Terminal" */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* Left Col: Market Movers (Trending) - Width 7/12 */}
         <div className="lg:col-span-7 space-y-8">
            <section>
-              <div className="flex items-center gap-2 mb-4 text-blue-400">
-                 <TrendingUp size={18} />
-                 <h2 className="text-sm font-black uppercase tracking-widest">Market Movers</h2>
+              <div className="flex items-center gap-2 mb-4 text-zinc-400">
+                 <TrendingUp size={16} />
+                 <h2 className="text-sm font-semibold tracking-wide">Trending</h2>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -112,18 +108,16 @@ export default async function Home() {
            </section>
         </div>
 
-        {/* Center/Right Col: Feed & Filters - Width 5/12 */}
-        <div className="lg:col-span-5 space-y-8 sticky top-8">
+        <div className="lg:col-span-5 space-y-6 sticky top-8">
            
-           {/* New Arrivals Feed */}
-           <section className="glass rounded-xl border border-white/10 overflow-hidden flex flex-col max-h-[600px]">
-              <div className="p-4 border-b border-white/10 bg-white/5 flex items-center justify-between">
-                 <div className="flex items-center gap-2 text-green-400">
-                    <Clock size={16} />
-                    <h3 className="text-xs font-black uppercase tracking-widest">Fresh on Market</h3>
+           <section className="bg-[#111113] rounded-xl border border-white/[0.08] overflow-hidden flex flex-col max-h-[600px]">
+              <div className="p-4 border-b border-white/[0.08] flex items-center justify-between">
+                 <div className="flex items-center gap-2 text-zinc-300">
+                    <Clock size={15} />
+                    <h3 className="text-sm font-semibold">New arrivals</h3>
                  </div>
-                 <span className="text-[10px] font-mono text-green-400/70 bg-green-500/10 px-2 py-0.5 rounded-full border border-green-500/20">
-                    {newArrivals.length} verified
+                 <span className="text-[11px] font-mono text-zinc-500">
+                    {newArrivals.length} listed
                  </span>
               </div>
               
@@ -132,19 +126,18 @@ export default async function Home() {
                     <AgentFeedItem key={agent.repo} agent={agent} />
                  ))}
                  {newArrivals.length === 0 && (
-                     <div className="p-8 text-center text-gray-600 text-xs space-y-1">
-                        <div className="text-gray-500 font-bold">No verified agents yet</div>
+                     <div className="p-8 text-center text-zinc-600 text-xs space-y-1">
+                        <div className="text-zinc-500 font-medium">No verified agents yet</div>
                         <div>New agents appear here once they clear classification.</div>
                      </div>
                  )}
               </div>
            </section>
 
-           {/* Pulse Activity Widget Removed (temporarily hidden until enough volume) */}           {/* Categories / Sectors */}
-           <section className="glass rounded-xl border border-white/10 p-5">
-              <div className="flex items-center gap-2 mb-4 text-gray-400">
-                 <Layers size={16} />
-                 <h3 className="text-xs font-black uppercase tracking-widest">Sectors</h3>
+           <section className="bg-[#111113] rounded-xl border border-white/[0.08] p-5">
+              <div className="flex items-center gap-2 mb-4 text-zinc-400">
+                 <Layers size={15} />
+                 <h3 className="text-sm font-semibold">Categories</h3>
               </div>
               
               <div className="flex flex-wrap gap-2">
@@ -152,16 +145,16 @@ export default async function Home() {
                     <Link 
                        href={`/agents?category=${encodeURIComponent(cat)}`} 
                        key={cat} 
-                       className="px-3 py-1.5 rounded-md bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/20 transition-all text-xs text-gray-400 hover:text-white"
+                       className="px-3 py-1.5 rounded-md bg-zinc-900 border border-white/[0.06] hover:border-white/15 hover:bg-zinc-800 transition-colors text-xs text-zinc-400 hover:text-white"
                     >
                        {cat}
                     </Link>
                  ))}
                  <Link 
                     href="/agents" 
-                    className="px-3 py-1.5 rounded-md border border-dashed border-white/10 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+                    className="px-3 py-1.5 rounded-md border border-dashed border-white/10 text-xs text-zinc-600 hover:text-zinc-400 transition-colors"
                  >
-                    + All Sectors
+                    All categories
                  </Link>
               </div>
            </section>
