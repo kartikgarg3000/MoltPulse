@@ -21,6 +21,10 @@ export default function WatchlistButton({ repo, variant = 'compact' }: Watchlist
   useEffect(() => {
     let isMounted = true;
     const checkWatchStatus = async () => {
+      if (!supabase) {
+        if (isMounted) setChecking(false);
+        return;
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (user && isMounted) {
         const { data } = await supabase
@@ -44,6 +48,10 @@ export default function WatchlistButton({ repo, variant = 'compact' }: Watchlist
     e.stopPropagation();
 
     if (loading || checking) return;
+    if (!supabase) {
+      router.push('/login');
+      return;
+    }
 
     const { data: { user } } = await supabase.auth.getUser();
     

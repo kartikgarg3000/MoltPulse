@@ -19,8 +19,9 @@ export default function MarketTicker() {
   const supabase = createClient();
 
   useEffect(() => {
+    if (!supabase) return;
+
     const fetchData = async () => {
-      // Fetch Global Stats
       const { data: globalData } = await supabase
         .from('global_stats')
         .select('*')
@@ -28,7 +29,6 @@ export default function MarketTicker() {
       
       if (globalData) setStats(globalData);
 
-      // Fetch Top Gainers (by velocity)
       const { data: gainers } = await supabase
         .from('agents')
         .select('name, velocity, category')

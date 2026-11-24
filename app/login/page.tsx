@@ -21,6 +21,12 @@ function LoginContent() {
     setError(null);
     setMessage(null);
 
+    if (!supabase) {
+      setError('Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local');
+      setIsLoading(false);
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
@@ -73,6 +79,10 @@ function LoginContent() {
   };
 
   const handleOAuth = async (provider: 'github' | 'google') => {
+    if (!supabase) {
+      setError('Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local');
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {

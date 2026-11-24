@@ -29,6 +29,11 @@ export default function AdminDashboard() {
   // --- Submissions ---
   const fetchSubmissions = async () => {
     setSubLoading(true);
+    if (!supabase) {
+      setSubmissions([]);
+      setSubLoading(false);
+      return;
+    }
     const { data } = await supabase
       .from('submissions')
       .select('*')
@@ -69,6 +74,7 @@ export default function AdminDashboard() {
   };
 
   const handleReject = async (id: string) => {
+    if (!supabase) return;
     const { error } = await supabase
       .from('submissions')
       .update({ status: 'rejected' })
@@ -78,6 +84,7 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteSubmission = async (id: string) => {
+    if (!supabase) return;
     const { error } = await supabase
       .from('submissions')
       .delete()
@@ -89,6 +96,11 @@ export default function AdminDashboard() {
   // --- Agents Management ---
   const fetchAgents = async () => {
     setAgentLoading(true);
+    if (!supabase) {
+      setAgents([]);
+      setAgentLoading(false);
+      return;
+    }
     const { data } = await supabase
       .from('agents')
       .select('*')
@@ -99,6 +111,7 @@ export default function AdminDashboard() {
   };
 
   const toggleVerified = async (repo: string, currentValue: boolean) => {
+    if (!supabase) return;
     const { error } = await supabase
       .from('agents')
       .update({ is_verified: !currentValue })
@@ -112,6 +125,7 @@ export default function AdminDashboard() {
   };
 
   const toggleVisible = async (repo: string, currentValue: boolean) => {
+    if (!supabase) return;
     const { error } = await supabase
       .from('agents')
       .update({ is_visible: !currentValue })
@@ -125,6 +139,7 @@ export default function AdminDashboard() {
   };
 
   const bulkHideBelow = async () => {
+    if (!supabase) return;
     const toHide = agents.filter(a => (a.quality_score || 0) < bulkThreshold && a.is_visible !== false);
     if (toHide.length === 0) {
       alert('No agents to hide at this threshold.');

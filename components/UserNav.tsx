@@ -13,11 +13,15 @@ export default function UserNav() {
 
   useEffect(() => {
     const fetchUser = async () => {
+      if (!supabase) {
+        setLoading(false)
+        return
+      }
+
       const { data: { user } } = await supabase.auth.getUser()
       setUser(user)
       setLoading(false)
 
-      // Fetch unread alert count for the badge
       if (user) {
         const { count } = await supabase
           .from('watchlist_alerts')
@@ -31,6 +35,7 @@ export default function UserNav() {
   }, [])
 
   const handleSignOut = async () => {
+    if (!supabase) return
     await supabase.auth.signOut()
     window.location.href = '/login'
   }
@@ -56,7 +61,6 @@ export default function UserNav() {
 
   return (
     <div className="space-y-4">
-      {/* Profile Bubble */}
       <div className="flex items-center gap-4 p-2 bg-white/5 rounded-2xl border border-white/10 w-full overflow-hidden transition-all duration-300">
         <img
           src={avatarUrl}
@@ -69,7 +73,6 @@ export default function UserNav() {
         </div>
       </div>
 
-      {/* Nav Actions */}
       <div className="grid grid-cols-1 gap-1">
         <Link href="/profile" className="flex items-center gap-4 px-3 py-3 rounded-md transition-all duration-300 text-sm font-medium whitespace-nowrap overflow-hidden text-gray-400 hover:text-gray-200 hover:bg-[#111] border border-transparent">
           <div className="flex-shrink-0 flex items-center justify-center w-5">
@@ -78,7 +81,6 @@ export default function UserNav() {
           <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">Profile</span>
         </Link>
 
-        {/* Watchlist with unread badge */}
         <Link href="/watchlist" className="relative flex items-center gap-4 px-3 py-3 rounded-md transition-all duration-300 text-sm font-medium whitespace-nowrap overflow-hidden text-gray-400 hover:text-gray-200 hover:bg-[#111] border border-transparent">
           <div className="relative flex-shrink-0 flex items-center justify-center w-5">
             <Zap size={20} />
@@ -109,5 +111,3 @@ export default function UserNav() {
     </div>
   )
 }
-
-

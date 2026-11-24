@@ -29,6 +29,8 @@ export default function VoteButton({ repo, initialVotes, initialDownvotes = 0, c
     useEffect(() => {
         let mounted = true;
         (async () => {
+            if (!supabase) { setChecking(false); return; }
+
             const { data: { user } } = await supabase.auth.getUser();
             if (!user || !mounted) { setChecking(false); return; }
 
@@ -49,6 +51,7 @@ export default function VoteButton({ repo, initialVotes, initialDownvotes = 0, c
         e.preventDefault();
         e.stopPropagation();
         if (loading || checking || voteType !== null) return;
+        if (!supabase) { router.push('/login'); return; }
 
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { router.push('/login'); return; }

@@ -8,6 +8,20 @@ import { AppType } from '@/types';
 
 type SubmissionPlan = 'free' | 'priority' | 'featured';
 
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 function SubmitFormContent() {
   const searchParams = useSearchParams();
   const paymentStatus = searchParams.get('payment');
@@ -25,7 +39,104 @@ function SubmitFormContent() {
   const [contact, setContact] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [paidSuccessPlan, setPaidSuccessPlan] = useState<SubmissionPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const openRazorpayCheckout = async (submissionId: string | undefined) => {
+    const scriptLoaded = await loadRazorpayScript();
+    if (!scriptLoaded || !window.Razorpay) {
+      throw new Error('Failed to load Razorpay checkout. Please disable ad blockers and try again.');
+    }
+
+    const orderRes = await fetch('/api/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        plan: selectedPlan,
+        productName: productName.trim() || 'AI Product',
+        email: contact.trim(),
+        submissionId,
+      }),
+    });
+
+    const orderData = await orderRes.json();
+    if (!orderRes.ok || !orderData.order_id) {
+      throw new Error(orderData.error || 'Failed to create payment order');
+    }
+
+    const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.key_id;
+    if (!key) {
+      throw new Error('Razorpay key is not configured');
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+
+      const rzp = new window.Razorpay({
+        key,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'MoltPulse',
+        description:
+          selectedPlan === 'featured'
+            ? 'Featured listing (48h)'
+            : 'Priority review (24h)',
+        order_id: orderData.order_id,
+        prefill: {
+          name: name.trim() || undefined,
+          email: contact.includes('@') ? contact.trim() : undefined,
+        },
+        notes: {
+          plan: selectedPlan,
+          submissionId: submissionId || '',
+          productName: productName.trim() || '',
+        },
+        theme: { color: '#18181b' },
+        handler: async (response) => {
+          try {
+            const verifyRes = await fetch('/api/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...response,
+                submissionId,
+                plan: selectedPlan,
+                productName: productName.trim() || 'AI Product',
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || 'Payment verification failed');
+            }
+            settled = true;
+            setPaidSuccessPlan(selectedPlan);
+            setSuccess(true);
+            resolve();
+          } catch (err: any) {
+            settled = true;
+            reject(err);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (!settled) {
+              settled = true;
+              reject(new Error('Payment cancelled'));
+            }
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (response) => {
+        if (!settled) {
+          settled = true;
+          reject(new Error(response.error?.description || response.error?.reason || 'Payment failed'));
+        }
+      });
+
+      rzp.open();
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,59 +157,45 @@ function SubmitFormContent() {
 
     let submissionId: string | undefined;
 
-    try {
-      const { data, error: insertError } = await supabase
-        .from('submissions')
-        .insert([
-          { 
-            repo: repo.trim() || (demoUrl.trim() ? `web/${demoUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : 'unknown/product'), 
-            submitter_name: `${name.trim() || 'Anonymous'}${productName ? ` [${productName}]` : ''}${builtWith ? ` (Built with: ${builtWith})` : ''}`,
-            submitter_contact: `${contact.trim() || 'N/A'} | Plan: ${selectedPlan.toUpperCase()} | Type: ${appType} | Demo: ${demoUrl}`,
-            status: 'pending',
-            notes: `Selected Plan: ${selectedPlan.toUpperCase()}`
-          }
-        ])
-        .select('id')
-        .single();
+    if (supabase) {
+      try {
+        const { data, error: insertError } = await supabase
+          .from('submissions')
+          .insert([
+            { 
+              repo: repo.trim() || (demoUrl.trim() ? `web/${demoUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : 'unknown/product'), 
+              submitter_name: `${name.trim() || 'Anonymous'}${productName ? ` [${productName}]` : ''}${builtWith ? ` (Built with: ${builtWith})` : ''}`,
+              submitter_contact: `${contact.trim() || 'N/A'} | Plan: ${selectedPlan.toUpperCase()} | Type: ${appType} | Demo: ${demoUrl}`,
+              status: 'pending',
+              notes: `Selected Plan: ${selectedPlan.toUpperCase()}`
+            }
+          ])
+          .select('id')
+          .single();
 
-      if (!insertError && data) {
-        submissionId = data.id;
+        if (!insertError && data) {
+          submissionId = data.id;
+        }
+      } catch (err: any) {
+        console.warn("Database notice:", err);
       }
-    } catch (err: any) {
-      console.warn("Database notice:", err);
     }
 
     if (selectedPlan === 'priority' || selectedPlan === 'featured') {
       try {
-        const checkoutRes = await fetch('/api/checkout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            plan: selectedPlan,
-            productName: productName.trim() || 'AI Product',
-            repo: repo.trim(),
-            demoUrl: demoUrl.trim(),
-            email: contact.trim(),
-            submissionId,
-          }),
-        });
-
-        const checkoutData = await checkoutRes.json();
-
-        if (checkoutData.url) {
-          window.location.href = checkoutData.url;
-          return;
+        await openRazorpayCheckout(submissionId);
+      } catch (checkoutErr: any) {
+        const message = checkoutErr?.message || 'Checkout failed';
+        if (message !== 'Payment cancelled') {
+          setError(message);
         } else {
-          console.warn("Checkout error:", checkoutData.error);
-          setSuccess(true);
+          setError('Payment was cancelled. You can try again when ready.');
         }
-      } catch (checkoutErr) {
-        console.error("Redirect to checkout failed:", checkoutErr);
-        setSuccess(true);
       } finally {
         setLoading(false);
       }
     } else {
+      setPaidSuccessPlan(null);
       setSuccess(true);
       setLoading(false);
     }
@@ -139,17 +236,28 @@ function SubmitFormContent() {
   }
 
   if (success) {
+    const isPaid = paidSuccessPlan === 'priority' || paidSuccessPlan === 'featured';
+    const isFeaturedPaid = paidSuccessPlan === 'featured';
     return (
       <div className="max-w-xl mx-auto py-20 px-4 text-center space-y-6">
         <div className="flex justify-center">
           <div className="w-14 h-14 bg-zinc-800 rounded-full flex items-center justify-center border border-white/10">
-            <CheckCircle2 className="text-zinc-300" size={28} />
+            {isFeaturedPaid ? <Flame className="text-zinc-300" size={28} /> : <CheckCircle2 className="text-zinc-300" size={28} />}
           </div>
         </div>
         <div className="space-y-3">
+          {isPaid && (
+            <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
+              Payment confirmed · {isFeaturedPaid ? '48h featured' : 'Priority review'}
+            </p>
+          )}
           <h1 className="text-3xl font-semibold text-white tracking-tight">Submission received</h1>
           <p className="text-zinc-400 text-sm">
-            Your product is queued for community review.
+            {isFeaturedPaid
+              ? 'Your product is in the priority queue and will be featured for 48 hours.'
+              : isPaid
+              ? 'Our team will review and index your product within 24 hours.'
+              : 'Your product is queued for community review.'}
           </p>
         </div>
         <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
@@ -157,7 +265,7 @@ function SubmitFormContent() {
             Explore directory
           </Link>
           <button 
-            onClick={() => { setSuccess(false); setProductName(''); setRepo(''); setDemoUrl(''); setBuiltWith(''); }} 
+            onClick={() => { setSuccess(false); setPaidSuccessPlan(null); setProductName(''); setRepo(''); setDemoUrl(''); setBuiltWith(''); }} 
             className="px-6 py-2.5 bg-zinc-800 border border-white/10 rounded-md hover:bg-zinc-700 transition-colors text-white text-sm"
           >
             Submit another
@@ -233,9 +341,9 @@ function SubmitFormContent() {
                 <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Priority</span>
                 <Zap size={15} className="text-zinc-400" />
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-semibold text-white">$10</span>
-                <span className="text-xs text-zinc-500">one-time</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-2xl font-semibold text-white">₹1,000</span>
+                <span className="text-xs text-zinc-500">one-time · ~$12</span>
               </div>
               <p className="text-xs text-zinc-500">Faster review so you can start getting users sooner.</p>
               <ul className="space-y-1.5 pt-1 text-xs text-zinc-400">
@@ -247,7 +355,7 @@ function SubmitFormContent() {
             </div>
             <div className="pt-5">
               <div className={`w-full py-2 rounded-md text-center text-xs font-medium ${selectedPlan === 'priority' ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-400'}`}>
-                {selectedPlan === 'priority' ? 'Selected' : 'Choose Priority ($10)'}
+                {selectedPlan === 'priority' ? 'Selected' : 'Choose Priority (₹1,000 · ~$12)'}
               </div>
             </div>
           </div>
@@ -268,9 +376,9 @@ function SubmitFormContent() {
                 <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Featured</span>
                 <Flame size={15} className="text-zinc-400" />
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-semibold text-white">$21</span>
-                <span className="text-xs text-zinc-500">one-time</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-2xl font-semibold text-white">₹2,100</span>
+                <span className="text-xs text-zinc-500">one-time · ~$25</span>
               </div>
               <p className="text-xs text-zinc-500">Homepage and directory placement for 48 hours.</p>
               <ul className="space-y-1.5 pt-1 text-xs text-zinc-400">
@@ -282,7 +390,7 @@ function SubmitFormContent() {
             </div>
             <div className="pt-5">
               <div className={`w-full py-2 rounded-md text-center text-xs font-medium ${selectedPlan === 'featured' ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-400'}`}>
-                {selectedPlan === 'featured' ? 'Selected' : 'Choose Featured ($21)'}
+                {selectedPlan === 'featured' ? 'Selected' : 'Choose Featured (₹2,100 · ~$25)'}
               </div>
             </div>
           </div>
@@ -311,7 +419,7 @@ function SubmitFormContent() {
 
           <div className="p-4 bg-zinc-900 rounded-lg border border-white/[0.06] flex items-start gap-3 text-xs text-zinc-400">
             <ShieldCheck size={18} className="text-zinc-500 flex-shrink-0 mt-0.5" />
-            <span>Checkout is handled securely by Dodo Payments (cards, Apple Pay, Google Pay). You will be redirected if you choose Priority or Featured.</span>
+            <span>Checkout is handled securely by Razorpay (INR). International cards from the US/Singapore work via your bank’s FX conversion (~$12 / ~$25). UPI and Indian cards supported too.</span>
           </div>
         </div>
 
@@ -435,8 +543,8 @@ function SubmitFormContent() {
               <>
                 {selectedPlan === 'free' ? <Send size={16} /> : <ArrowRight size={16} />}
                 <span>
-                  {selectedPlan === 'featured' && 'Continue to checkout · $21'}
-                  {selectedPlan === 'priority' && 'Continue to checkout · $10'}
+                  {selectedPlan === 'featured' && 'Pay ₹2,100 (~$25) · Featured'}
+                  {selectedPlan === 'priority' && 'Pay ₹1,000 (~$12) · Priority'}
                   {selectedPlan === 'free' && 'Submit for review'}
                 </span>
               </>

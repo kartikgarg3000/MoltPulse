@@ -21,6 +21,8 @@ export default function PulseActivity() {
   const supabase = createClient();
 
   useEffect(() => {
+    if (!supabase) return;
+
     // 1. Load initial activity (last 5 votes)
     const fetchInitialLogs = async () => {
       const { data } = await supabase
