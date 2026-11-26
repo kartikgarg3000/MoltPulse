@@ -2,12 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Activity, LayoutGrid, BarChart2, Book, PlusSquare } from 'lucide-react';
+import { Activity, LayoutGrid, BarChart2, Book, PlusSquare, Newspaper } from 'lucide-react';
 import NavLinks from './NavLinks';
 import UserNav from './UserNav';
 
 const navItems = [
   { name: 'Pulse', href: '/', icon: Activity },
+  { name: 'Brief', href: '/brief', icon: Newspaper },
   { name: 'Directory', href: '/agents', icon: LayoutGrid },
   { name: 'Rankings', href: '/rankings', icon: BarChart2 },
   { name: 'Playbooks', href: '/playbooks', icon: Book },

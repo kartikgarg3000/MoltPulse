@@ -202,12 +202,6 @@ function parseDemoFromContact(contact?: string | null): string | null {
     return url.startsWith('http') ? url : `https://${url}`;
 }
 
-function parseAppType(contact?: string | null): string | null {
-    if (!contact) return null;
-    const match = contact.match(/Type:\s*([a-z_]+)/i);
-    return match?.[1]?.toLowerCase() || null;
-}
-
 // --- API Route ---
 
 export async function POST(request: NextRequest) {
@@ -274,12 +268,12 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
         normalized.nameHint ||
         'Untitled Product';
 
-    const appType = parseAppType(submission?.submitter_contact);
     const builtWithMatch = submission?.submitter_name?.match(/\(Built with:\s*([^)]+)\)/i);
     const builtWith = builtWithMatch?.[1]
         ? builtWithMatch[1].split(',').map((s: string) => s.trim()).filter(Boolean)
         : [];
 
+    // Keep demo URL in description — agents table may not have demo_url/app_type columns yet
     const description =
         `${productName} — AI product submitted via MoltPulse` +
         (builtWith.length ? ` (Built with: ${builtWith.join(', ')})` : '') +
@@ -289,22 +283,23 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
     const qualityScore = 45; // baseline for curated web listings
     const pulseScore = 35;
 
+    // Match columns used by GitHub ingest (proven against live schema)
     const agentData: Record<string, unknown> = {
         repo: normalized.repo,
         name: productName,
         description,
         stars: 0,
         last_update: now,
-        created_at: now,
         trend: 'New',
         category: 'General',
         quality_score: qualityScore,
         is_visible: true,
         is_verified: false,
-        demo_url: demoUrl,
-        website_url: demoUrl,
-        app_type: appType || 'ai_software',
-        built_with: builtWith.length ? builtWith : null,
+        readme_length: 0,
+        has_releases: false,
+        license: null,
+        language: null,
+        topics: ['web-product'],
         pulse_score: pulseScore,
         growth_score: 5,
         activity_score: 10,
@@ -315,11 +310,6 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
         open_issues: 0,
         contributors_count: 0,
         recent_commits: 0,
-        topics: ['web-product'],
-        language: null,
-        license: null,
-        readme_length: 0,
-        has_releases: false,
     };
 
     const { error: upsertError } = await supabase

@@ -17,7 +17,10 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
   return (
     <div className="flex flex-col gap-1.5">
       {items.map((item) => {
-        const isActive = pathname === item.href;
+        const isActive =
+          item.href === '/'
+            ? pathname === '/'
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const isExternal = item.href.startsWith('http');
         const Icon = item.icon;
         

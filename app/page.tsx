@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { createPublicClient } from '@/utils/supabase/public';
 import AgentCard from '@/components/AgentCard';
 import AgentFeedItem from '@/components/AgentFeedItem';
+import WeeklyBriefTeaser from '@/components/WeeklyBriefTeaser';
 import { TrendingUp, Clock, Layers } from 'lucide-react';
 import { getStaticAgents, isStaticOnlyMode } from '@/lib/static-fallback';
+import { buildWeeklyBrief, briefTeaserSlice } from '@/lib/weekly-brief';
 
 // ISR Cache for 1 hour. Because we use createPublicClient (no cookies),
 // Next.js & Netlify CDN can statically cache this page at the edge.
@@ -52,6 +54,7 @@ export default async function Home() {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 10);
   const ecosystems = [...new Set(agents.map(a => a.category).filter((c): c is string => !!c))];
+  const teaser = briefTeaserSlice(buildWeeklyBrief(agents));
 
   return (
     <div className="text-zinc-300 font-sans selection:bg-zinc-500/30">
@@ -88,6 +91,15 @@ export default async function Home() {
            </div>
         </div>
       </header>
+
+      <div className="mb-10">
+        <WeeklyBriefTeaser
+          weekLabel={teaser.weekLabel}
+          note={teaser.note}
+          highlights={teaser.highlights}
+          newCount={teaser.stats.newCount}
+        />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
