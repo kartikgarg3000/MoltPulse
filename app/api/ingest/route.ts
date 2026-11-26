@@ -137,9 +137,10 @@ function getCategory(desc: string): string {
 
 function extractRepoPath(url: string): string | null {
     let clean = url.trim().replace(/\/$/, "");
+    if (clean.startsWith('web/')) return null; // handled as web product
     if (!clean.includes("github.com")) {
         const parts = clean.split('/');
-        if (parts.length === 2) return clean;
+        if (parts.length === 2 && parts[0] !== 'web') return clean;
         if (parts.length === 1 && parts[0].length > 0) return `${parts[0]}/${parts[0]}`;
         return null;
     }
@@ -152,6 +153,59 @@ function extractRepoPath(url: string): string | null {
         if (parts.length === 1 && parts[0].length > 0) return `${parts[0]}/${parts[0]}`;
     } catch { /* ignore */ }
     return null;
+}
+
+function isWebSubmission(repoUrl: string): boolean {
+    const clean = repoUrl.trim();
+    return clean.startsWith('web/') || (!clean.includes('github.com') && clean.includes('.'));
+}
+
+/** Normalize web/host/path into a stable 2-segment agent repo key + demo URL */
+function normalizeWebProduct(repoUrl: string): { repo: string; demoUrl: string; nameHint: string } {
+    let raw = repoUrl.trim().replace(/\/$/, '');
+    if (raw.startsWith('web/')) raw = raw.slice(4);
+    if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+
+    let hostname = 'product';
+    let pathSlug = '';
+    try {
+        const u = new URL(raw);
+        hostname = u.hostname.replace(/^www\./, '') || 'product';
+        pathSlug = u.pathname.replace(/\/$/, '').replace(/^\//, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-');
+    } catch {
+        hostname = raw.replace(/^https?:\/\//, '').split('/')[0] || 'product';
+    }
+
+    // Keep 2 segments so /agents/[owner]/[repo] works
+    const repo = pathSlug
+        ? `web/${hostname}__${pathSlug}`.slice(0, 120)
+        : `web/${hostname}`.slice(0, 120);
+
+    const nameHint = pathSlug
+        ? (pathSlug.split('-').filter(Boolean).pop() || hostname)
+        : hostname.split('.')[0] || hostname;
+
+    return { repo, demoUrl: raw, nameHint };
+}
+
+function parseProductName(submitterName?: string | null): string | null {
+    if (!submitterName) return null;
+    const match = submitterName.match(/\[([^\]]+)\]/);
+    return match?.[1]?.trim() || null;
+}
+
+function parseDemoFromContact(contact?: string | null): string | null {
+    if (!contact) return null;
+    const match = contact.match(/Demo:\s*(https?:\/\/\S+|www\.\S+)/i);
+    if (!match) return null;
+    const url = match[1].trim();
+    return url.startsWith('http') ? url : `https://${url}`;
+}
+
+function parseAppType(contact?: string | null): string | null {
+    if (!contact) return null;
+    const match = contact.match(/Type:\s*([a-z_]+)/i);
+    return match?.[1]?.toLowerCase() || null;
 }
 
 // --- API Route ---
@@ -170,6 +224,11 @@ export async function POST(request: NextRequest) {
 
     if (!repoUrl) {
         return NextResponse.json({ error: 'Missing repoUrl' }, { status: 400 });
+    }
+
+    // Demo-only / website submissions (stored as web/...)
+    if (isWebSubmission(repoUrl)) {
+        return await ingestWebProduct(supabase, repoUrl, submissionId);
     }
 
     // 1. Extract owner/repo path
@@ -194,6 +253,104 @@ export async function POST(request: NextRequest) {
 
     const githubData = await repoRes.json();
     return await ingestAgent(supabase, githubData, submissionId);
+}
+
+async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: string) {
+    let submission: any = null;
+    if (submissionId) {
+        const { data } = await supabase
+            .from('submissions')
+            .select('*')
+            .eq('id', submissionId)
+            .maybeSingle();
+        submission = data;
+    }
+
+    const normalized = normalizeWebProduct(repoUrl);
+    const demoFromContact = parseDemoFromContact(submission?.submitter_contact);
+    const demoUrl = demoFromContact || normalized.demoUrl;
+    const productName =
+        parseProductName(submission?.submitter_name) ||
+        normalized.nameHint ||
+        'Untitled Product';
+
+    const appType = parseAppType(submission?.submitter_contact);
+    const builtWithMatch = submission?.submitter_name?.match(/\(Built with:\s*([^)]+)\)/i);
+    const builtWith = builtWithMatch?.[1]
+        ? builtWithMatch[1].split(',').map((s: string) => s.trim()).filter(Boolean)
+        : [];
+
+    const description =
+        `${productName} — AI product submitted via MoltPulse` +
+        (builtWith.length ? ` (Built with: ${builtWith.join(', ')})` : '') +
+        `. Live demo: ${demoUrl}`;
+
+    const now = new Date().toISOString();
+    const qualityScore = 45; // baseline for curated web listings
+    const pulseScore = 35;
+
+    const agentData: Record<string, unknown> = {
+        repo: normalized.repo,
+        name: productName,
+        description,
+        stars: 0,
+        last_update: now,
+        created_at: now,
+        trend: 'New',
+        category: 'General',
+        quality_score: qualityScore,
+        is_visible: true,
+        is_verified: false,
+        demo_url: demoUrl,
+        website_url: demoUrl,
+        app_type: appType || 'ai_software',
+        built_with: builtWith.length ? builtWith : null,
+        pulse_score: pulseScore,
+        growth_score: 5,
+        activity_score: 10,
+        popularity_score: 10,
+        trust_score: 10,
+        forks: 0,
+        watchers: 0,
+        open_issues: 0,
+        contributors_count: 0,
+        recent_commits: 0,
+        topics: ['web-product'],
+        language: null,
+        license: null,
+        readme_length: 0,
+        has_releases: false,
+    };
+
+    const { error: upsertError } = await supabase
+        .from('agents')
+        .upsert(agentData, { onConflict: 'repo' });
+
+    if (upsertError) {
+        return NextResponse.json({ error: `Failed to upsert web product: ${upsertError.message}` }, { status: 500 });
+    }
+
+    if (submissionId) {
+        await supabase
+            .from('submissions')
+            .update({
+                status: 'approved',
+                notes: `${submission?.notes || ''}\nIngested as web product: ${normalized.repo} | Demo: ${demoUrl}`.trim(),
+            })
+            .eq('id', submissionId);
+    }
+
+    return NextResponse.json({
+        success: true,
+        agent: {
+            repo: normalized.repo,
+            name: productName,
+            pulse_score: pulseScore,
+            quality_score: qualityScore,
+            category: 'General',
+            demo_url: demoUrl,
+        },
+    });
 }
 
 async function ingestAgent(supabase: any, githubData: any, submissionId?: string) {

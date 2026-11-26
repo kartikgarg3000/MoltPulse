@@ -6,6 +6,38 @@ import { Check, X, ExternalLink, Github, Clock, User, Trash2, Shield, ShieldChec
 
 type Tab = 'submissions' | 'agents';
 
+function isWebRepo(repo?: string | null): boolean {
+  if (!repo) return false;
+  return repo.startsWith('web/') || (!repo.includes('github.com') && repo.includes('.'));
+}
+
+/** External URL for a submission repo (GitHub or website). */
+function getSubmissionHref(repo?: string | null): string {
+  if (!repo) return '#';
+  if (repo.startsWith('http://') || repo.startsWith('https://')) return repo;
+  if (repo.startsWith('web/')) return `https://${repo.slice(4)}`;
+  if (repo.includes('github.com')) return repo.startsWith('http') ? repo : `https://${repo}`;
+  // owner/repo style
+  if (/^[^/]+\/[^/]+$/.test(repo) && !repo.startsWith('web/')) {
+    return `https://github.com/${repo}`;
+  }
+  return `https://${repo}`;
+}
+
+function getSubmissionLabel(repo?: string | null): string {
+  if (!repo) return 'Unknown';
+  if (repo.startsWith('web/')) return repo.slice(4);
+  return repo.replace(/^https?:\/\/(www\.)?github\.com\//, '');
+}
+
+function parseDemoFromContact(contact?: string | null): string | null {
+  if (!contact) return null;
+  const match = contact.match(/Demo:\s*(https?:\/\/\S+|www\.\S+)/i);
+  if (!match) return null;
+  const url = match[1].trim();
+  return url.startsWith('http') ? url : `https://${url}`;
+}
+
 export default function AdminDashboard() {
   const supabase = createClient();
   const [activeTab, setActiveTab] = useState<Tab>('agents');
@@ -64,7 +96,8 @@ export default function AdminDashboard() {
         return;
       }
 
-      alert(`✅ Agent "${result.agent.name}" added to directory!\n\nPulse Score: ${result.agent.pulse_score}\nQuality Score: ${result.agent.quality_score}\nCategory: ${result.agent.category}`);
+      const demoLine = result.agent.demo_url ? `\nDemo: ${result.agent.demo_url}` : '';
+      alert(`✅ "${result.agent.name}" added to directory!\n\nRepo key: ${result.agent.repo}\nPulse: ${result.agent.pulse_score}\nQuality: ${result.agent.quality_score}\nCategory: ${result.agent.category}${demoLine}`);
       fetchSubmissions();
     } catch (err: any) {
       alert(`Error: ${err.message}`);
@@ -451,14 +484,39 @@ export default function AdminDashboard() {
                   'bg-white/5 border-white/10'
                 }`}>
                   <div className="flex justify-between items-start mb-6">
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <Github size={16} className="text-gray-500" />
-                        <a href={sub.repo} target="_blank" className="text-lg font-bold hover:text-blue-400 transition-colors">
-                           {sub.repo.replace('https://github.com/', '')}
+                        {isWebRepo(sub.repo) ? (
+                          <ExternalLink size={16} className="text-cyan-500 shrink-0" />
+                        ) : (
+                          <Github size={16} className="text-gray-500 shrink-0" />
+                        )}
+                        <a
+                          href={getSubmissionHref(sub.repo)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-lg font-bold hover:text-blue-400 transition-colors truncate"
+                        >
+                          {getSubmissionLabel(sub.repo)}
                         </a>
                       </div>
-                      <p className="text-xs text-gray-500 font-mono italic">{sub.repo}</p>
+                      <p className="text-xs text-gray-500 font-mono italic truncate">{sub.repo}</p>
+                      {isWebRepo(sub.repo) && (
+                        <p className="text-[10px] text-cyan-400/80 uppercase tracking-wider font-bold">
+                          Website-only submission
+                        </p>
+                      )}
+                      {parseDemoFromContact(sub.submitter_contact) && (
+                        <a
+                          href={parseDemoFromContact(sub.submitter_contact)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300"
+                        >
+                          <ExternalLink size={12} />
+                          Open demo
+                        </a>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       {(sub.plan === 'featured' || sub.notes?.includes('FEATURED') || sub.submitter_contact?.includes('FEATURED')) && (
@@ -503,7 +561,7 @@ export default function AdminDashboard() {
                           {ingesting === sub.id ? (
                             <><RefreshCw size={16} className="animate-spin" /> Ingesting...</>
                           ) : (
-                            <><Check size={16} /> Approve & Ingest</>
+                            <><Check size={16} /> {isWebRepo(sub.repo) ? 'Approve Website' : 'Approve & Ingest'}</>
                           )}
                         </button>
                         <button 
