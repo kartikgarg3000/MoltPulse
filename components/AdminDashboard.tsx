@@ -38,6 +38,25 @@ function parseDemoFromContact(contact?: string | null): string | null {
   return url.startsWith('http') ? url : `https://${url}`;
 }
 
+type PaidPlanName = 'priority' | 'featured';
+
+/** Payment is confirmed only after verify-payment writes PAID + a provider id. */
+function isPaymentConfirmed(notes?: string | null): boolean {
+  if (!notes) return false;
+  return /PAID:/i.test(notes) && /(Razorpay Payment ID|Dodo Payment ID|pay_)/i.test(notes);
+}
+
+function requestedPaidPlan(sub: {
+  plan?: string | null;
+  notes?: string | null;
+  submitter_contact?: string | null;
+}): PaidPlanName | null {
+  const blob = `${sub.plan || ''} ${sub.notes || ''} ${sub.submitter_contact || ''}`.toUpperCase();
+  if (blob.includes('FEATURED')) return 'featured';
+  if (blob.includes('PRIORITY')) return 'priority';
+  return null;
+}
+
 export default function AdminDashboard() {
   const supabase = createClient();
   const [activeTab, setActiveTab] = useState<Tab>('agents');
@@ -518,15 +537,20 @@ export default function AdminDashboard() {
                         </a>
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      {(sub.plan === 'featured' || sub.notes?.includes('FEATURED') || sub.submitter_contact?.includes('FEATURED')) && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-400 text-[10px] font-black uppercase tracking-wider animate-pulse">
-                          🔥 Featured $21
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                      {requestedPaidPlan(sub) === 'featured' && isPaymentConfirmed(sub.notes) && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-400 text-[10px] font-black uppercase tracking-wider">
+                          Featured paid
                         </span>
                       )}
-                      {(sub.plan === 'priority' || sub.notes?.includes('PRIORITY') || sub.submitter_contact?.includes('PRIORITY')) && (
+                      {requestedPaidPlan(sub) === 'priority' && isPaymentConfirmed(sub.notes) && (
                         <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/50 text-cyan-400 text-[10px] font-black uppercase tracking-wider">
-                          ⚡ Priority $10
+                          Priority paid
+                        </span>
+                      )}
+                      {requestedPaidPlan(sub) && !isPaymentConfirmed(sub.notes) && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                          {requestedPaidPlan(sub) === 'featured' ? 'Featured' : 'Priority'} · awaiting payment
                         </span>
                       )}
                       <div className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -549,6 +573,12 @@ export default function AdminDashboard() {
                         <span>{new Date(sub.created_at).toLocaleDateString()}</span>
                      </div>
                   </div>
+
+                  {requestedPaidPlan(sub) && !isPaymentConfirmed(sub.notes) && sub.status === 'pending' && (
+                    <p className="text-xs text-amber-300/90 mb-4 leading-relaxed">
+                      Plan was selected, but Razorpay has not confirmed payment. Approve only as a free listing, or wait until notes show PAID.
+                    </p>
+                  )}
 
                   <div className="flex gap-2">
                     {sub.status === 'pending' && (

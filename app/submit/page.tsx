@@ -167,7 +167,10 @@ function SubmitFormContent() {
               submitter_name: `${name.trim() || 'Anonymous'}${productName ? ` [${productName}]` : ''}${builtWith ? ` (Built with: ${builtWith})` : ''}`,
               submitter_contact: `${contact.trim() || 'N/A'} | Plan: ${selectedPlan.toUpperCase()} | Type: ${appType} | Demo: ${demoUrl}`,
               status: 'pending',
-              notes: `Selected Plan: ${selectedPlan.toUpperCase()}`
+              notes:
+                selectedPlan === 'free'
+                  ? 'Selected Plan: FREE'
+                  : `Selected Plan: ${selectedPlan.toUpperCase()} | Payment: unpaid`
             }
           ])
           .select('id')
