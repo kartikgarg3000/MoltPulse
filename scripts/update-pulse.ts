@@ -2,6 +2,7 @@
  * Recalculate every Pulse Score from GitHub activity, votes and watchlists.
  *
  *   npx tsx scripts/update-pulse.ts --dry-run   # print the new scores, write nothing
+ *   npx tsx scripts/update-pulse.ts --dry-run --limit 40   # quick check
  *   npx tsx scripts/update-pulse.ts             # write them
  *
  * Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and GITHUB_TOKEN.
@@ -15,6 +16,12 @@ import { calculatePulse, UNSCORED } from '../lib/pulse-score';
 dotenv.config({ path: resolve(process.cwd(), '.env.local') });
 
 const DRY_RUN = process.argv.includes('--dry-run');
+const limitFlag = process.argv.indexOf('--limit');
+const LIMIT = limitFlag > 0 ? Number(process.argv[limitFlag + 1]) : Infinity;
+if (!(LIMIT > 0) || (LIMIT !== Infinity && !DRY_RUN)) {
+    console.error('Use --limit with a positive number, together with --dry-run.');
+    process.exit(1);
+}
 const PAGE_SIZE = 1000;
 const WRITE_CONCURRENCY = 10;
 
@@ -111,8 +118,13 @@ function printSummary(updates: Update[]) {
 }
 
 async function main() {
-    const agents = await readAll<{ repo: string; pulse_score: number | null }>('agents', 'repo,pulse_score', 'repo');
-    console.log(`Reading GitHub activity for ${agents.length} listings...`);
+    const all = await readAll<{ repo: string; pulse_score: number | null; is_visible: boolean | null }>(
+        'agents', 'repo,pulse_score,is_visible', 'repo'
+    );
+    // Hidden listings are never ranked, so clear their score instead of spending GitHub quota on them.
+    const hidden = all.filter((a) => a.is_visible === false);
+    const agents = all.filter((a) => a.is_visible !== false).slice(0, LIMIT);
+    console.log(`${all.length} listings, ${hidden.length} hidden. Reading GitHub activity for ${agents.length}...`);
 
     const [communityFor, github] = await Promise.all([
         readCommunity(),
@@ -145,13 +157,20 @@ async function main() {
     printSummary(updates);
     if (github.failed.length > 0) {
         console.warn(`\n${github.failed.length} listings could not be read and keep their old score: ${github.failed.slice(0, 10).join(', ')}`);
+        for (const [reason, count] of github.reasons) console.warn(`  ${count} x ${reason}`);
         // A few unreadable repositories are normal. Many mean GitHub or the token has a problem.
-        if (github.failed.length > agents.length * 0.05) process.exitCode = 1;
+        if (github.failed.length > agents.length * 0.05) {
+            throw new Error('Too many listings could not be read, so nothing was written.');
+        }
     }
 
     if (DRY_RUN) {
         console.log('\nDry run: nothing was written.');
         return;
+    }
+
+    for (const { repo, pulse_score: old } of hidden) {
+        if (old !== null) updates.push({ repo, old, values: { ...UNSCORED } });
     }
 
     let written = 0;

@@ -125,8 +125,8 @@ export default function PulseScoreMethodologyPage() {
           review a project&apos;s README, license, and code before adopting it.
         </p>
         <p className="text-sm text-zinc-400 leading-relaxed">
-          When a project gains 100 or more stars or forks in a week, its weekly total is estimated from the
-          rate of the latest 100. Products without a public GitHub repository are listed without a Pulse Score.
+          Star growth uses GitHub&apos;s daily star counts. When a project gains 100 or more forks in a week, its
+          weekly forks are estimated from the rate of the latest 100. Products without a public GitHub repository are listed without a Pulse Score.
         </p>
         <p className="text-sm text-zinc-400 leading-relaxed">
           The complete platform source code is available on{' '}

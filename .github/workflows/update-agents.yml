@@ -40,7 +40,8 @@ jobs:
 
       - name: Update Pulse Scores
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A personal token allows 5,000 requests an hour. The built-in one allows 1,000, which is slower.
+          GITHUB_TOKEN: ${{ secrets.PULSE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npx tsx scripts/update-pulse.ts
