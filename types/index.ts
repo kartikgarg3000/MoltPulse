@@ -23,11 +23,11 @@ export interface Agent {
     tagline?: string;
 
     // Pulse Score Metrics
-    pulse_score?: number;
-    growth_score?: number;
-    activity_score?: number;
-    popularity_score?: number;
-    trust_score?: number;
+    pulse_score?: number | null;
+    growth_score?: number | null;
+    activity_score?: number | null;
+    popularity_score?: number | null;
+    trust_score?: number | null;
 
     // Quality Gate & Curation
     is_verified?: boolean;

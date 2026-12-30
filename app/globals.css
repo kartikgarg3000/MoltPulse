@@ -5,6 +5,11 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-outfit);
   --font-mono: var(--font-geist-mono);
+
+  /* WCAG AA-safe muted tones on #09090b / #111113 / #18181b surfaces */
+  --color-zinc-500: #94949e;
+  --color-zinc-600: #7f7f8a;
+  --color-gray-500: #94949e;
 }
 
 :root {

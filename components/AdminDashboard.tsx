@@ -116,7 +116,7 @@ export default function AdminDashboard() {
       }
 
       const demoLine = result.agent.demo_url ? `\nDemo: ${result.agent.demo_url}` : '';
-      alert(`✅ "${result.agent.name}" added to directory!\n\nRepo key: ${result.agent.repo}\nPulse: ${result.agent.pulse_score}\nQuality: ${result.agent.quality_score}\nCategory: ${result.agent.category}${demoLine}`);
+      alert(`✅ "${result.agent.name}" added to directory!\n\nRepo key: ${result.agent.repo}\nPulse: ${result.agent.pulse_score ?? 'not scored yet'}\nQuality: ${result.agent.quality_score}\nCategory: ${result.agent.category}${demoLine}`);
       fetchSubmissions();
     } catch (err: any) {
       alert(`Error: ${err.message}`);

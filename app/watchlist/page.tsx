@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -8,6 +9,10 @@ import {
 import WatchlistButton from '@/components/WatchlistButton';
 
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+};
 
 // ── SQL migration reminder (run in Supabase before deploying) ─────────────────
 // ALTER TABLE watchlist ADD COLUMN IF NOT EXISTS alert_on_surge BOOLEAN NOT NULL DEFAULT true;
@@ -62,7 +67,7 @@ export default async function WatchlistPage() {
 
     // ── Helper ─────────────────────────────────────────────────────────────────
     const getDelta = (agent: any) => {
-        if (agent.last_pulse === null || agent.pulse_score === undefined) return null;
+        if (agent.last_pulse === null || agent.pulse_score == null) return null;
         return Math.round(agent.pulse_score) - agent.last_pulse;
     };
 
@@ -222,7 +227,7 @@ function WatchedAgentCard({
 
                 {/* Pulse + Delta */}
                 <div className="flex flex-col items-end shrink-0">
-                    {agent.pulse_score !== undefined && (
+                    {agent.pulse_score != null && (
                         <div className="text-xl font-semibold text-white">
                             {Math.round(agent.pulse_score)}
                         </div>

@@ -4,7 +4,7 @@
   <p align="center">
     <strong>The Bloomberg Terminal for the AI Agent Economy</strong>
     <br />
-    <a href="https://molt-pulse.com">molt-pulse.com</a>
+    <a href="https://www.molt-pulse.com">molt-pulse.com</a>
   </p>
 </div>
 
@@ -16,7 +16,7 @@
 
 ### 📊 The Pulse Score
 We algorithmically evaluate and rank agents using our proprietary 0-100 **Pulse Score**, built on four distinct pillars:
-- 📈 **Growth (30%)**: Momentum tracking via stars, forks, and new contributors.
+- 📈 **Growth (30%)**: New stars and forks in the last 7 days.
 - ⚙️ **Activity (25%)**: Development velocity and recency of code changes.
 - ⭐ **Popularity (25%)**: Total market reach and community awareness.
 - 🗳️ **Trust (20%)**: On-platform community voting and watchlist additions.

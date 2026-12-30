@@ -9,6 +9,7 @@ import { ArrowLeft, Star, GitBranch, FileText, ExternalLink, Activity, Code } fr
 import PulseChart from '@/components/PulseChart';
 import StatusBadge from '@/components/StatusBadge';
 import CopyBadgeSnippet from '@/components/CopyBadgeSnippet';
+import { deterministicSeries, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 3600; // Cache for 1 hour — detail pages rarely change
 
@@ -43,11 +44,14 @@ export async function generateMetadata({ params }: PageProps) {
       description,
       type: 'article',
       siteName: 'MoltPulse',
+      url: `${SITE_URL}/agents/${owner}/${repo}`,
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: ['/twitter-image'],
     },
   };
 }
@@ -80,7 +84,24 @@ async function getAgent(owner: string, repo: string) {
   return staticAgents.find(a => a.repo.toLowerCase() === fullRepoName) || null;
 }
 
-async function getReadme(owner: string, repo: string) {
+async function getReadme(owner: string, repo: string): Promise<string | null> {
+    // Prefer raw.githubusercontent.com: it is CDN-cached and does not consume the
+    // 60 req/hr unauthenticated GitHub API quota that previously blanked ~1,000 pages.
+    for (const branch of ['main', 'master']) {
+        try {
+            const raw = await fetch(
+                `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/README.md`,
+                { next: { revalidate: 3600 } }
+            );
+            if (raw.ok) {
+                const text = await raw.text();
+                if (text.trim()) return text;
+            }
+        } catch {
+            // Try next branch or API fallback.
+        }
+    }
+
     try {
         const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/readme`, {
             headers: {
@@ -90,12 +111,15 @@ async function getReadme(owner: string, repo: string) {
             },
             next: { revalidate: 3600 }
         });
-        if (!res.ok) return "# No README found.";
-        const text = await res.text();
-        return text;
-    } catch (e) {
-        return "# Error loading README.";
+        if (res.ok) {
+            const text = await res.text();
+            if (text.trim()) return text;
+        }
+    } catch {
+        // Fall through to empty README state.
     }
+
+    return null;
 }
 
 export default async function AgentPage({ params }: PageProps) {
@@ -108,8 +132,44 @@ export default async function AgentPage({ params }: PageProps) {
         return notFound();
     }
 
+    const pageUrl = `${SITE_URL}/agents/${owner}/${repo}`;
+    const pulseSeries = deterministicSeries(agentData.repo, agentData.pulse_score ?? 50, 20, 10);
+    const structuredData = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+                    { '@type': 'ListItem', position: 2, name: 'Directory', item: `${SITE_URL}/agents` },
+                    { '@type': 'ListItem', position: 3, name: agentData.name, item: pageUrl },
+                ],
+            },
+            {
+                '@type': 'SoftwareApplication',
+                '@id': `${pageUrl}#software`,
+                name: agentData.name,
+                description: agentData.description || agentData.tagline || undefined,
+                url: pageUrl,
+                sameAs: `https://github.com/${agentData.repo}`,
+                applicationCategory: 'DeveloperApplication',
+                operatingSystem: 'Cross-platform',
+                author: {
+                    '@type': 'Person',
+                    name: owner,
+                    url: `https://github.com/${owner}`,
+                },
+                publisher: { '@id': `${SITE_URL}/#organization` },
+            },
+        ],
+    };
+
     return (
         <div className="max-w-5xl mx-auto space-y-8 pb-20">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+            />
             <div className="flex flex-col gap-6">
                 <Link href="/agents" className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors w-fit text-sm">
                     <ArrowLeft size={16} />
@@ -207,13 +267,15 @@ export default async function AgentPage({ params }: PageProps) {
                                     Based on repository activity, growth velocity, and community engagement.
                                   </div>
                                 </div>
-                                {(agentData.pulse_score !== undefined) && (
+                                {agentData.pulse_score != null && (
                                     <div className="text-2xl font-semibold text-white font-mono tabular-nums">
                                         {Math.round(agentData.pulse_score)}
                                     </div>
                                 )}
                              </div>
                              
+                             {agentData.pulse_score != null ? (
+                             <>
                              <div className="space-y-3 mb-5">
                                 {[
                                     { label: 'Growth', value: agentData.growth_score, max: 30 },
@@ -240,13 +302,19 @@ export default async function AgentPage({ params }: PageProps) {
                                  <PulseChart 
                                     data={Array.from({ length: 20 }, (_, i) => ({
                                         date: i.toString(),
-                                        value: Math.floor(Math.random() * 80) + (agentData.velocity ? agentData.velocity * 5 : 10)
+                                        value: pulseSeries[i].value
                                     }))} 
                                     height={80} 
                                     showAxis={false}
                                     color="#71717a" 
                                  />
                              </div>
+                             </>
+                             ) : (
+                             <p className="text-xs text-zinc-400 leading-relaxed mb-4">
+                                 Not scored yet. Pulse Score needs a public GitHub repository and is updated daily.
+                             </p>
+                             )}
                              
                              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.06]">
                                  <div>
@@ -282,16 +350,22 @@ export default async function AgentPage({ params }: PageProps) {
                         <span className="text-sm font-medium">README</span>
                     </div>
                     <article className="prose prose-invert prose-zinc max-w-none prose-headings:text-white prose-a:text-zinc-300 break-words prose-pre:overflow-x-auto prose-pre:bg-zinc-900">
-                        <ReactMarkdown 
-                          components={{
-                            img: ({node, ...props}) => (
-                               // eslint-disable-next-line @next/next/no-img-element
-                               <img {...props} className="rounded-lg border border-white/10 max-h-[500px] object-contain bg-black/50" alt={props.alt || ''} />
-                            )
-                          }}
-                        >
-                            {readmeContent}
-                        </ReactMarkdown>
+                        {readmeContent ? (
+                            <ReactMarkdown 
+                              components={{
+                                img: ({node, ...props}) => (
+                                   // eslint-disable-next-line @next/next/no-img-element
+                                   <img {...props} className="rounded-lg border border-white/10 max-h-[500px] object-contain bg-black/50" alt={props.alt || ''} />
+                                )
+                              }}
+                            >
+                                {readmeContent}
+                            </ReactMarkdown>
+                        ) : (
+                            <p className="text-sm text-zinc-400">
+                                No README is published for this repository yet. View the source on GitHub to learn more.
+                            </p>
+                        )}
                     </article>
                 </div>
 
@@ -312,10 +386,11 @@ export default async function AgentPage({ params }: PageProps) {
                         </p>
                         
                         <div className="mb-4 inline-block bg-zinc-900 p-2 rounded-lg border border-white/[0.06]">
-                           <img src={`/api/badge/${owner}/${repo}?t=${Date.now()}`} alt="MoltPulse Badge" />
+                           {/* eslint-disable-next-line @next/next/no-img-element */}
+                           <img src={`/api/badge/${owner}/${repo}`} alt={`MoltPulse Pulse Score badge for ${owner}/${repo}`} />
                         </div>
                         
-                        <CopyBadgeSnippet textToCopy={`[![MoltPulse Score](https://molt-pulse.com/api/badge/${owner}/${repo})](https://molt-pulse.com/agents/${owner}/${repo})`} />
+                        <CopyBadgeSnippet textToCopy={`[![MoltPulse Score](${SITE_URL}/api/badge/${owner}/${repo})](${pageUrl})`} />
                     </div>
                 </div>
             </div>

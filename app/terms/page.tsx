@@ -1,9 +1,12 @@
 import { FileText } from 'lucide-react';
 
-export const metadata = {
+import { pageMetadata } from '@/lib/seo';
+
+export const metadata = pageMetadata({
   title: 'Terms of Service | MoltPulse',
   description: 'MoltPulse Terms of Service — rules and guidelines for using the platform.',
-};
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (

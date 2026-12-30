@@ -1,5 +1,6 @@
 import { Agent } from '@/types';
 import { CURRENT_BRIEF, type BriefNote, type WeeklyBriefMeta } from '@/data/weekly-brief';
+import { getCategoryHubs, publicCategory } from '@/lib/categories';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -159,14 +160,15 @@ function generateAutoSignals(input: {
   }
 
   if (topCategory) {
-    const inCat = visible.filter((a) => a.category === topCategory).length;
+    const inCat = visible.filter((a) => publicCategory(a.category) === topCategory).length;
+    const hub = getCategoryHubs(visible).find((h) => h.name === topCategory);
     notes.push({
       title: `${topCategory} is the busiest category`,
       body: `${inCat} listed product${inCat === 1 ? '' : 's'} in ${topCategory}${
         topLanguage ? `, with ${topLanguage} common in the stack` : ''
       }. Browse the category to spot adjacent tools.`,
-      href: `/agents?category=${encodeURIComponent(topCategory)}`,
-      label: `Browse ${topCategory}`,
+      href: hub ? `/categories/${hub.slug}` : '/agents',
+      label: hub ? `Browse ${topCategory}` : 'Browse the directory',
     });
   } else if (topLanguage) {
     notes.push({
@@ -216,8 +218,8 @@ export function buildWeeklyBrief(agents: Agent[]): WeeklyBriefData {
 
   const focusPool = [...newThisWeek, ...rising, ...active];
   const topCategory =
-    modeKey(focusPool.map((a) => a.category)) ||
-    modeKey(visible.map((a) => a.category));
+    modeKey(focusPool.map((a) => publicCategory(a.category))) ||
+    modeKey(visible.map((a) => publicCategory(a.category)));
   const topLanguage =
     modeKey(focusPool.map((a) => a.language)) ||
     modeKey(visible.map((a) => a.language));

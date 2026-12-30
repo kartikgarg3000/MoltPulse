@@ -1,10 +1,19 @@
 import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { createPublicClient } from '@/utils/supabase/public';
 import { getStaticAgents, isStaticOnlyMode } from '@/lib/static-fallback';
 import AgentCard from '@/components/AgentCard';
 import { Trophy, ThumbsUp } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 3600; // Cache for 1 hour at CDN edge
+
+export const metadata: Metadata = pageMetadata({
+  title: 'AI Agent Leaderboard & Rankings 2026 | MoltPulse',
+  description: 'Live leaderboard of open-source AI agents ranked by GitHub stars and community votes, with real-time Pulse Scores.',
+  path: '/rankings',
+});
 
 async function getTopAgents() {
   if (isStaticOnlyMode()) {
@@ -52,7 +61,10 @@ export default async function RankingsPage() {
                 Rankings
             </h1>
             <p className="text-sm text-zinc-400 max-w-2xl">
-                Top AI software and agents by GitHub stars and community votes.
+                Top AI software and agents by GitHub stars and community votes.{' '}
+                <Link href="/methodology/pulse-score" className="text-white underline underline-offset-4 hover:text-zinc-300">
+                    Learn how Pulse Score is calculated
+                </Link>.
             </p>
          </header>
 

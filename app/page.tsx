@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createPublicClient } from '@/utils/supabase/public';
 import AgentCard from '@/components/AgentCard';
@@ -6,10 +7,37 @@ import WeeklyBriefTeaser from '@/components/WeeklyBriefTeaser';
 import { TrendingUp, Clock, Layers } from 'lucide-react';
 import { getStaticAgents, isStaticOnlyMode } from '@/lib/static-fallback';
 import { buildWeeklyBrief, briefTeaserSlice } from '@/lib/weekly-brief';
+import { pageMetadata, SITE_URL } from '@/lib/seo';
+import { getCategoryHubs } from '@/lib/categories';
 
 // ISR Cache for 1 hour. Because we use createPublicClient (no cookies),
 // Next.js & Netlify CDN can statically cache this page at the edge.
 export const revalidate = 3600;
+
+export const metadata: Metadata = pageMetadata({
+  title: 'AI Agent Directory & Open-Source Agent Rankings | MoltPulse',
+  description: 'Discover 1,000+ AI-built software projects and autonomous agents ranked by Pulse Score, GitHub activity, and community votes.',
+  path: '/',
+});
+
+const HOME_FAQS = [
+  {
+    question: 'What is MoltPulse?',
+    answer: 'MoltPulse is an open-source discovery platform for AI-built software and autonomous agents. It tracks public GitHub repositories, calculates a Pulse Score, and ranks listings with community votes.',
+  },
+  {
+    question: 'What is a Pulse Score?',
+    answer: 'Pulse Score is a 0–100 metric built from four pillars: Growth (30%), Activity (25%), Popularity (25%), and community Trust (20%), using public GitHub telemetry and on-platform voting.',
+  },
+  {
+    question: 'How are AI agents ranked on MoltPulse?',
+    answer: 'Listings can be browsed by Pulse Score, GitHub stars, recent activity, newest additions, and quality score, or filtered by category and product type in the directory.',
+  },
+  {
+    question: 'How do I list my AI agent on MoltPulse?',
+    answer: 'Submit your GitHub repository or demo URL through the free Standard queue (7–14 day review), or choose Priority (24-hour review) or Featured placement to launch faster.',
+  },
+];
 
 import { Agent } from '@/types';
 
@@ -53,12 +81,44 @@ export default async function Home() {
     .filter(a => a.is_verified === true || (a.quality_score !== undefined && a.quality_score >= 60))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 10);
-  const ecosystems = [...new Set(agents.map(a => a.category).filter((c): c is string => !!c))];
+  const categoryHubs = getCategoryHubs(agents);
   const teaser = briefTeaserSlice(buildWeeklyBrief(agents));
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ItemList',
+        name: 'Trending AI agents on MoltPulse',
+        url: SITE_URL,
+        itemListElement: trendingAgents.map((agent, index) => {
+          const [owner, repoName] = agent.repo.split('/');
+          return {
+            '@type': 'ListItem',
+            position: index + 1,
+            name: agent.name,
+            url: `${SITE_URL}/agents/${owner}/${repoName}`,
+          };
+        }),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: HOME_FAQS.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      },
+    ],
+  };
 
   return (
     <div className="text-zinc-300 font-sans selection:bg-zinc-500/30">
-      
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+
       <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-8">
         <div className="space-y-3">
           <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
@@ -153,13 +213,13 @@ export default async function Home() {
               </div>
               
               <div className="flex flex-wrap gap-2">
-                 {ecosystems.map((cat) => (
+                 {categoryHubs.map((hub) => (
                     <Link 
-                       href={`/agents?category=${encodeURIComponent(cat)}`} 
-                       key={cat} 
+                       href={`/categories/${hub.slug}`} 
+                       key={hub.slug} 
                        className="px-3 py-1.5 rounded-md bg-zinc-900 border border-white/[0.06] hover:border-white/15 hover:bg-zinc-800 transition-colors text-xs text-zinc-400 hover:text-white"
                     >
-                       {cat}
+                       {hub.name}
                     </Link>
                  ))}
                  <Link 
@@ -174,6 +234,20 @@ export default async function Home() {
         </div>
 
       </div>
+
+      <section className="mt-12 border-t border-white/[0.08] pt-10 space-y-6" aria-labelledby="home-faq-heading">
+        <h2 id="home-faq-heading" className="text-lg font-semibold text-white">
+          About MoltPulse
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {HOME_FAQS.map((faq) => (
+            <div key={faq.question} className="bg-[#111113] border border-white/[0.08] rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-semibold text-white">{faq.question}</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

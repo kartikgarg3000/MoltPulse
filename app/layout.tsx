@@ -6,6 +6,7 @@ import Navigation from "../components/Navigation";
 import MobileNav from "../components/MobileNav";
 import GoogleAnalytics from "../components/GoogleAnalytics";
 import HideNetlifyBadge from "../components/HideNetlifyBadge";
+import SiteSchema from "../components/SiteSchema";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -19,12 +20,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.molt-pulse.com'),
-  alternates: {
-    canonical: "/",
-  },
   title: "MoltPulse | Discovery Platform for AI-Built Software & Agents",
   description: "The discovery engine for AI-built software and autonomous agents. Explore, track, and rank production-ready software created with AI and autonomous task bots with real-time Pulse Scores.",
-  keywords: ["moltpulse", "ai built software", "autonomous agents", "ai apps", "vibe coding", "task agents", "agent directory", "artcraft", "openclaw", "rea agent"],
   icons: {
     icon: '/icon.svg',
   },
@@ -34,11 +31,13 @@ export const metadata: Metadata = {
     url: "https://www.molt-pulse.com",
     siteName: "MoltPulse",
     type: "website",
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'MoltPulse — Discovery Platform for AI-Built Software & Agents' }],
   },
   twitter: {
     card: "summary_large_image",
     title: "MoltPulse | Discovery Platform for AI-Built Software & Agents",
     description: "Discover and explore production-ready AI-built software and autonomous agents.",
+    images: ['/twitter-image'],
   },
 };
 
@@ -52,6 +51,7 @@ export default function RootLayout({
       <body
         className={`${outfit.variable} ${geistMono.variable} antialiased bg-[#09090b] text-white min-h-screen`}
       >
+        <SiteSchema />
         <HideNetlifyBadge />
         <Navigation />
         <MobileNav />
@@ -66,9 +66,9 @@ export default function RootLayout({
           </main>
 
           <footer className="border-t border-white/[0.08] py-8 px-4 md:px-8 mt-12">
-            <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+            <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
               <div className="flex items-center gap-1">
-                <span>&copy; {new Date().getFullYear()} MoltPulse.</span>
+                <span suppressHydrationWarning>&copy; {new Date().getFullYear()} MoltPulse.</span>
                 <span>All rights reserved.</span>
               </div>
               <div className="flex items-center gap-4">

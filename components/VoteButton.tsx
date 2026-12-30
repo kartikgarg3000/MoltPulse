@@ -98,7 +98,7 @@ export default function VoteButton({ repo, initialVotes, initialDownvotes = 0, c
                     className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold transition-all duration-150 border
                         ${voteType === 'up'
                             ? 'bg-green-500/20 text-green-400 border-green-500/30'
-                            : 'bg-white/5 text-gray-500 border-white/5 hover:text-green-400 hover:border-green-500/20 hover:bg-green-500/10'
+                            : 'bg-white/5 text-zinc-400 border-white/5 hover:text-green-400 hover:border-green-500/20 hover:bg-green-500/10'
                         } disabled:cursor-default`}
                 >
                     <ThumbsUp size={11} className={voteType === 'up' ? 'fill-green-400' : ''} />
@@ -112,7 +112,7 @@ export default function VoteButton({ repo, initialVotes, initialDownvotes = 0, c
                     className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold transition-all duration-150 border
                         ${voteType === 'down'
                             ? 'bg-red-500/20 text-red-400 border-red-500/30'
-                            : 'bg-white/5 text-gray-500 border-white/5 hover:text-red-400 hover:border-red-500/20 hover:bg-red-500/10'
+                            : 'bg-white/5 text-zinc-400 border-white/5 hover:text-red-400 hover:border-red-500/20 hover:bg-red-500/10'
                         } disabled:cursor-default`}
                 >
                     <ThumbsDown size={11} className={voteType === 'down' ? 'fill-red-400' : ''} />
@@ -126,7 +126,7 @@ export default function VoteButton({ repo, initialVotes, initialDownvotes = 0, c
     return (
         <div className="w-full space-y-3" onClick={e => e.preventDefault()}>
             {/* Prompt */}
-            <p className="text-[11px] text-gray-500 uppercase tracking-widest font-bold text-center">
+            <p className="text-[11px] text-zinc-400 uppercase tracking-widest font-bold text-center">
                 Is this actually an AI agent?
             </p>
 

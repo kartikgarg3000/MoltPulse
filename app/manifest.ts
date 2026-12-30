@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'MoltPulse | Real-time AI Agent Map',
+    name: 'MoltPulse | AI Agent Directory & Rankings',
     short_name: 'MoltPulse',
-    description: 'The Bloomberg for AI Agents. Discover, track, and rank the top autonomous agents, dev frameworks, and AI tools with real-time Pulse Scores.',
+    description: 'Discover, track, and rank 1,000+ AI-built software projects and autonomous agents with real-time Pulse Scores.',
     start_url: '/',
     display: 'standalone',
     background_color: '#000000',

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, Star } from 'lucide-react';
 
 import { Agent } from '@/types';
+import { formatUtcDate } from '@/lib/seo';
 
 interface AgentFeedItemProps {
   agent: Agent;
@@ -12,17 +13,6 @@ interface AgentFeedItemProps {
 
 export default function AgentFeedItem({ agent }: AgentFeedItemProps) {
   const [owner, repoName] = agent.repo.split('/');
-
-  const getTimeSince = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    
-    if (diffHours < 1) return 'Just now';
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
-  };
 
   const isVerified = agent.is_verified === true;
 
@@ -56,7 +46,7 @@ export default function AgentFeedItem({ agent }: AgentFeedItemProps) {
         </p>
         
         <div className="flex items-center gap-3 text-[10px] text-zinc-500 font-mono">
-           <span>{getTimeSince(agent.created_at)}</span>
+           <time dateTime={agent.created_at}>{formatUtcDate(agent.created_at)}</time>
            <span className="w-0.5 h-0.5 bg-zinc-600 rounded-full" />
            <span className="flex items-center gap-1">
              <Star size={10} className="text-zinc-500" />

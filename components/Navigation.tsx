@@ -23,9 +23,9 @@ export default function Navigation() {
         <div className="w-8 h-8 flex-shrink-0 rounded bg-white flex items-center justify-center transition-transform hover:scale-105">
             <span className="text-black font-bold text-lg">M</span>
         </div>
-        <h1 className="text-xl font-bold text-gray-100 tracking-tight whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <span className="text-xl font-bold text-gray-100 tracking-tight whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           MoltPulse
-        </h1>
+        </span>
       </Link>
 
       <div className="flex-1 py-4 px-2 overflow-hidden">

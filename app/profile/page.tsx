@@ -1,7 +1,12 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { Mail, Calendar, Vote, Heart, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+}
 
 export default async function ProfilePage() {
   const supabase = await createClient()

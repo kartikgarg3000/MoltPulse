@@ -6,15 +6,16 @@ import AgentFeedItem from '@/components/AgentFeedItem';
 import { Agent } from '@/types';
 import { ArrowRight, Newspaper, Sparkles, TrendingUp, Activity } from 'lucide-react';
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: 'Weekly Brief | MoltPulse',
+export const metadata: Metadata = pageMetadata({
+  title: 'AI Agent Weekly Brief: New & Rising Agents | MoltPulse',
   description:
-    'Weekly signals from the AI software and agent directory — new listings, rising products, and auto-generated insights from MoltPulse data.',
-  alternates: { canonical: '/brief' },
-};
+    'Weekly signals from the open-source AI agent ecosystem: new listings, rising repositories, and category movers. Updated every Monday.',
+  path: '/brief',
+});
 
 const AGENT_FIELDS =
   'name,repo,description,stars,last_update,created_at,category,velocity,pulse_score,growth_score,votes,downvotes,is_verified,is_visible,quality_score,language,topics';

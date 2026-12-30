@@ -1,55 +1,7 @@
 import { createClient } from '@/utils/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
-
-// --- Pulse Score Calculation (mirrors update-pulse.ts logic) ---
-
-interface AgentMetrics {
-    repo: string;
-    stars: number;
-    forks: number;
-    watchers: number;
-    open_issues: number;
-    contributors_count: number;
-    last_commit_date: string;
-    created_at: string;
-    stars_7d: number;
-    forks_7d: number;
-    contributors_30d: number;
-    commits_30d: number;
-    recent_commit_score: number;
-    upvotes: number;
-    downvotes: number;
-    watchlist_adds: number;
-}
-
-function calculateGrowth(metrics: AgentMetrics): number {
-    const score = (metrics.stars_7d * 0.5) + (metrics.forks_7d * 0.3) + (metrics.contributors_30d * 0.2);
-    return Math.min(30, score);
-}
-
-function calculateActivity(metrics: AgentMetrics): number {
-    const issuePenalty = metrics.open_issues > 50 ? 5 : 0;
-    let recencyScore = 0;
-    const daysSinceCommit = (new Date().getTime() - new Date(metrics.last_commit_date).getTime()) / (1000 * 3600 * 24);
-
-    if (daysSinceCommit < 7) recencyScore = 10;
-    else if (daysSinceCommit < 30) recencyScore = 7;
-    else if (daysSinceCommit < 90) recencyScore = 3;
-
-    const rawScore = (metrics.commits_30d * 0.5) + (recencyScore * 0.3) - (issuePenalty * 0.2);
-    return Math.min(25, Math.max(0, rawScore));
-}
-
-function calculatePopularity(metrics: AgentMetrics): number {
-    const starScore = Math.log(metrics.stars + 1) * 2.5;
-    const watcherScore = metrics.watchers * 0.05;
-    return Math.min(25, (starScore * 0.7) + (watcherScore * 0.3));
-}
-
-function calculateTrust(metrics: AgentMetrics): number {
-    const score = (metrics.upvotes * 1.0) + (metrics.watchlist_adds * 0.5) - (metrics.downvotes * 1.5);
-    return Math.min(20, Math.max(0, score));
-}
+import { fetchGithubMetrics } from '@/lib/github-metrics';
+import { calculatePulse, UNSCORED } from '@/lib/pulse-score';
 
 // --- Quality Score (mirrors lib/quality-gate.ts) ---
 
@@ -119,6 +71,17 @@ async function fetchGithub(url: string): Promise<Response | null> {
         }
         return res;
     } catch {
+        return null;
+    }
+}
+
+async function readMetrics(repo: string) {
+    const token = process.env.GITHUB_TOKEN;
+    if (!token) return null;
+    try {
+        return (await fetchGithubMetrics([repo], token)).metrics.get(repo) ?? null;
+    } catch (err) {
+        console.warn('[Ingest] Pulse Score postponed:', (err as Error).message);
         return null;
     }
 }
@@ -281,7 +244,6 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
 
     const now = new Date().toISOString();
     const qualityScore = 45; // baseline for curated web listings
-    const pulseScore = 35;
 
     // Match columns used by GitHub ingest (proven against live schema)
     const agentData: Record<string, unknown> = {
@@ -300,11 +262,7 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
         license: null,
         language: null,
         topics: ['web-product'],
-        pulse_score: pulseScore,
-        growth_score: 5,
-        activity_score: 10,
-        popularity_score: 10,
-        trust_score: 10,
+        ...UNSCORED, // no public repository to measure
         forks: 0,
         watchers: 0,
         open_issues: 0,
@@ -335,7 +293,7 @@ async function ingestWebProduct(supabase: any, repoUrl: string, submissionId?: s
         agent: {
             repo: normalized.repo,
             name: productName,
-            pulse_score: pulseScore,
+            pulse_score: null,
             quality_score: qualityScore,
             category: 'General',
             demo_url: demoUrl,
@@ -370,37 +328,6 @@ async function ingestAgent(supabase: any, githubData: any, submissionId?: string
         } catch { /* ignore */ }
     }
 
-    // 5. Fetch recent commit activity for pulse score
-    let commits30d = 0;
-    const commitsRes = await fetchGithub(`https://api.github.com/repos/${repoFullName}/stats/commit_activity`);
-    if (commitsRes && commitsRes.ok) {
-        try {
-            const weeks = await commitsRes.json();
-            if (Array.isArray(weeks)) {
-                // Sum last 4 weeks
-                const recentWeeks = weeks.slice(-4);
-                commits30d = recentWeeks.reduce((sum: number, w: any) => sum + (w.total || 0), 0);
-            }
-        } catch { /* ignore */ }
-    }
-
-    // 6. Fetch contributors count
-    let contributorsCount = 0;
-    const contribRes = await fetchGithub(`https://api.github.com/repos/${repoFullName}/contributors?per_page=1&anon=true`);
-    if (contribRes && contribRes.ok) {
-        // GitHub returns total in Link header
-        const linkHeader = contribRes.headers.get('link');
-        if (linkHeader) {
-            const match = linkHeader.match(/page=(\d+)>; rel="last"/);
-            if (match) contributorsCount = parseInt(match[1], 10);
-        } else {
-            try {
-                const contribs = await contribRes.json();
-                contributorsCount = Array.isArray(contribs) ? contribs.length : 0;
-            } catch { /* ignore */ }
-        }
-    }
-
     const topics = githubData.topics || [];
     const license = githubData.license?.spdx_id || githubData.license?.name || null;
     const language = githubData.language || null;
@@ -419,37 +346,16 @@ async function ingestAgent(supabase: any, githubData: any, submissionId?: string
         lastPushDate: githubData.pushed_at,
     });
 
-    // 8. Compute Pulse Score (matching update-pulse.ts logic)
+    // 8. Compute Pulse Score from measured activity. If GitHub cannot be read now, leave
+    //    the listing unscored; the daily job (scripts/update-pulse.ts) scores it later.
     const stars = githubData.stargazers_count || 0;
     const forks = githubData.forks_count || 0;
-    const watchers = githubData.subscribers_count || githubData.watchers_count || 0;
+    const watchers = githubData.subscribers_count || 0;
     const openIssues = githubData.open_issues_count || 0;
-    const simulatedStars7d = Math.ceil(stars * 0.01) + Math.floor(Math.random() * 5);
-
-    const metrics: AgentMetrics = {
-        repo: repoFullName,
-        stars,
-        forks,
-        watchers,
-        open_issues: openIssues,
-        contributors_count: contributorsCount,
-        last_commit_date: githubData.pushed_at || new Date().toISOString(),
-        created_at: githubData.created_at || new Date().toISOString(),
-        stars_7d: simulatedStars7d,
-        forks_7d: Math.floor(simulatedStars7d * 0.2),
-        contributors_30d: Math.min(contributorsCount, 2),
-        commits_30d: commits30d,
-        recent_commit_score: 10,
-        upvotes: 0,
-        downvotes: 0,
-        watchlist_adds: 0,
-    };
-
-    const growth = calculateGrowth(metrics);
-    const activity = calculateActivity(metrics);
-    const popularity = calculatePopularity(metrics);
-    const trust = calculateTrust(metrics);
-    const pulseScore = Math.min(100, Math.max(0, growth + activity + popularity + trust));
+    const metrics = await readMetrics(repoFullName);
+    const pulse = metrics
+        ? calculatePulse({ ...metrics, upvotes: 0, downvotes: 0, watchlistAdds: 0 })
+        : UNSCORED;
 
     const category = getCategory(description);
 
@@ -471,16 +377,11 @@ async function ingestAgent(supabase: any, githubData: any, submissionId?: string
         language,
         topics,
         // Pulse score fields
-        pulse_score: pulseScore,
-        growth_score: growth,
-        activity_score: activity,
-        popularity_score: popularity,
-        trust_score: trust,
+        ...pulse,
         forks,
         watchers,
         open_issues: openIssues,
-        contributors_count: contributorsCount,
-        recent_commits: commits30d,
+        recent_commits: metrics?.commits30d ?? 0,
     };
 
     const { error: upsertError } = await supabase
@@ -504,7 +405,7 @@ async function ingestAgent(supabase: any, githubData: any, submissionId?: string
         agent: {
             repo: repoFullName,
             name: githubData.name,
-            pulse_score: Math.round(pulseScore),
+            pulse_score: pulse.pulse_score === null ? null : Math.round(pulse.pulse_score),
             quality_score: Math.round(qualityScore),
             category,
         }

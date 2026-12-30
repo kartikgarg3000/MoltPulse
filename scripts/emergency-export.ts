@@ -10,6 +10,8 @@
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { fetchGithubMetrics } from '../lib/github-metrics';
+import { calculatePulse } from '../lib/pulse-score';
 if (fs.existsSync('.env.local')) dotenv.config({ path: '.env.local' });
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -116,12 +118,6 @@ async function fetchRepo(repo: string) {
 
     const stars = d.stargazers_count || 0;
     const velocity = Math.min(1, Math.log(stars + 1) / Math.log(200000));
-    const pulse_score = Math.round(Math.min(100,
-      (Math.log(stars + 1) / Math.log(200000)) * 60 +
-      (d.forks_count ? Math.log(d.forks_count + 1) / Math.log(50000) * 20 : 0) +
-      (d.open_issues_count < 50 ? 10 : 5) +
-      10
-    ));
 
     return {
       name: d.name,
@@ -136,11 +132,6 @@ async function fetchRepo(repo: string) {
       license: d.license?.spdx_id || null,
       category: CATEGORIES[repo] || CATEGORIES[repo.toLowerCase()] || 'General',
       velocity,
-      pulse_score,
-      growth_score: Math.round(velocity * 30),
-      popularity_score: Math.round((Math.log(stars + 1) / Math.log(200000)) * 25),
-      activity_score: Math.round(Math.random() * 10 + 10),
-      trust_score: 10,
       votes: 0,
       downvotes: 0,
       is_verified: stars > 1000,
@@ -156,18 +147,30 @@ async function fetchRepo(repo: string) {
 
 async function main() {
   console.log(`🚀 Emergency export — fetching ${SEED_REPOS.length} repos from GitHub...`);
-  const agents = [];
+  if (!GITHUB_TOKEN) {
+    throw new Error('GITHUB_TOKEN is required: scores come from the GitHub GraphQL API.');
+  }
+  const fetched = [];
 
   for (const repo of SEED_REPOS) {
     process.stdout.write(`  Fetching ${repo}...`);
     const agent = await fetchRepo(repo);
     if (agent) {
-      agents.push(agent);
-      console.log(` ✓ ${agent.stars.toLocaleString()} ★  Pulse: ${agent.pulse_score}`);
+      fetched.push(agent);
+      console.log(` ✓ ${agent.stars.toLocaleString()} ★`);
     }
     // Small delay to avoid rate limiting
     await new Promise(r => setTimeout(r, 300));
   }
+
+  const { metrics } = await fetchGithubMetrics(fetched.map((a) => a.repo), GITHUB_TOKEN);
+  const unread = fetched.filter((a) => !metrics.has(a.repo)).map((a) => a.repo);
+  if (unread.length > 0) throw new Error(`Could not score: ${unread.join(', ')}`);
+  // The snapshot has no community data, so Trust is 0 for every listing.
+  const agents = fetched.map((agent) => ({
+    ...agent,
+    ...calculatePulse({ ...metrics.get(agent.repo)!, upvotes: 0, downvotes: 0, watchlistAdds: 0 }),
+  }));
 
   // Sort by pulse score
   agents.sort((a, b) => (b.pulse_score || 0) - (a.pulse_score || 0));

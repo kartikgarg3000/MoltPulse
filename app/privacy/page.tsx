@@ -1,9 +1,12 @@
 import { Shield } from 'lucide-react';
 
-export const metadata = {
+import { pageMetadata } from '@/lib/seo';
+
+export const metadata = pageMetadata({
   title: 'Privacy Policy | MoltPulse',
   description: 'MoltPulse Privacy Policy — how we collect, use, and protect your data.',
-};
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (
